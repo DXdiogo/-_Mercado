@@ -681,3 +681,30 @@ button[type="submit"]:active, #btn-comparar:active, #btn-modo-mercado:active { t
 .setup-steps code { background:#f3f4f6; padding:2px 6px; border-radius:6px; word-break: break-word; }
 #status-config-supabase.ok { color: var(--ok); font-weight: 600; }
 #status-config-supabase.err { color: var(--danger); font-weight: 600; }
+
+/* Config Supabase buttons */
+#btn-salvar-config-supabase, #btn-testar-config-supabase, #btn-limpar-config-supabase {
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+#btn-salvar-config-supabase {
+  border: none;
+  background: linear-gradient(90deg, #5b6fd6, #6f63d6);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(79, 70, 229, 0.2);
+}
+#btn-testar-config-supabase {
+  border: 1px solid #93c5fd;
+  background: #eff6ff;
+  color: #1d4ed8;
+}
+#btn-limpar-config-supabase {
+  border: 1px solid #fecaca;
+  background: #fff;
+  color: #dc2626;
+}
+#btn-testar-config-supabase:hover { background:#dbeafe; }
+#btn-limpar-config-supabase:hover { background:#fef2f2; }
