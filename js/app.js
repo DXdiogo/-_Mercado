@@ -311,7 +311,7 @@ function populateForms() {
   const imMarca = $('im-marca');
   if (imMarca) {
     const v = imMarca.value;
-    imMarca.innerHTML = '<option value="">(sem marca)</option>';
+    imMarca.innerHTML = '<option value="">(sem marca / tipo)</option>';
     db.marcas.forEach((m) => { const o=document.createElement('option'); o.value=m.id; o.textContent=m.nome; imMarca.appendChild(o); });
     imMarca.value = v;
   }
@@ -417,10 +417,11 @@ function renderHistorico() {
       qtdEmb != null ? ('Emb.: ' + qtdEmb + ' ' + (r.unidade || '')) : '',
       qtdComprada != null ? ('Qtd: ' + qtdComprada) : ''
     ].filter(Boolean).join(' | ');
+    const isCompra = !!r.data_compra;
     return `
     <tr>
-      <td>${esc(fmtData(r.data_pesquisa))}</td>
-      <td>${r.data_compra ? esc(fmtData(r.data_compra)) : '\u2014'}</td>
+      <td>${!isCompra ? esc(fmtData(r.data_pesquisa)) : '\u2014'}</td>
+      <td>${isCompra ? esc(fmtData(r.data_compra)) : '\u2014'}</td>
       <td>${esc(r.produtoNome)}</td>
       <td>${esc(r.marcaNome || '\u2014')}</td>
       <td>${esc(r.mercadoNome)}</td>
@@ -436,7 +437,7 @@ function renderHistorico() {
   const qtdCompras = rows.filter((r) => r.data_compra).length;
   const resumo = `<p class="msg"><strong>Registros:</strong> ${rows.length} | <strong>Compras:</strong> ${qtdCompras} | <strong>Total gasto (compras filtradas):</strong> ${fmtMoeda(totalCompras)}</p>`;
   div.innerHTML = resumo + `<table class="data-table">
-    <thead><tr><th>Data pesquisa</th><th>Data compra</th><th>Produto</th><th>Marca</th><th>Mercado</th><th>Pre\u00e7o/unid. (compara\u00e7\u00e3o)</th><th>Unid.</th><th>Total pago</th><th>Detalhe</th><th>Tipo</th>${acoesHeader}</tr></thead>
+    <thead><tr><th>Data pesquisa</th><th>Data compra</th><th>Produto</th><th>Marca / Tipo</th><th>Mercado</th><th>Pre\u00e7o/unid. (compara\u00e7\u00e3o)</th><th>Unid.</th><th>Total pago</th><th>Detalhe</th><th>Tipo</th>${acoesHeader}</tr></thead>
     <tbody>${html}</tbody>
   </table>`;
 
@@ -601,7 +602,7 @@ function renderGuia() {
     </tr>`).join('');
 
   div.innerHTML = `<table class="data-table">
-    <thead><tr><th>Produto</th><th>Marca</th><th>Categoria</th><th>Melhor pre\u00e7o (unid.)</th><th>Unid.</th><th>Mercado</th><th>Data</th></tr></thead>
+    <thead><tr><th>Produto</th><th>Marca / Tipo</th><th>Categoria</th><th>Melhor pre\u00e7o (unid.)</th><th>Unid.</th><th>Mercado</th><th>Data</th></tr></thead>
     <tbody>${html}</tbody>
   </table>`;
 }
@@ -641,7 +642,7 @@ function renderImpactos() {
         <label>Novo nome<input type="text" id="g-edit-nome" value="${esc(nome)}"></label>
         <label>Categoria<select id="g-edit-categoria"></select></label>
         <label>Subcategoria<select id="g-edit-subcategoria"></select></label>
-        <label>Marca<select id="g-edit-marca"></select></label>
+        <label>Marca / Tipo<select id="g-edit-marca"></select></label>
         <label>Unidade base<select id="g-edit-unidade"><option value="unidade">unidade</option><option value="kg">kg</option><option value="litro">litro</option><option value="metro">metro</option></select></label>
         <button type="button" id="btn-salvar-edicao-entidade">\uD83D\uDCBE Salvar edi\u00e7\u00e3o</button>
       </div>`
@@ -693,7 +694,7 @@ function renderImpactos() {
       populateSubcategoriaSelect('g-edit-subcategoria', prod ? prod.categoria_id : '', '(nenhuma)');
       const subSel = $('g-edit-subcategoria'); if (subSel && prod && prod.subcategoria_id) subSel.value = prod.subcategoria_id;
       const marcaSel = $('g-edit-marca');
-      if (marcaSel) { marcaSel.innerHTML = '<option value="">(sem marca)</option>'; db.marcas.forEach(m=>{ const o=document.createElement('option'); o.value=m.id; o.textContent=m.nome; marcaSel.appendChild(o); }); if (prod && prod.marca_id) marcaSel.value = prod.marca_id; }
+      if (marcaSel) { marcaSel.innerHTML = '<option value="">(sem marca / tipo)</option>'; db.marcas.forEach(m=>{ const o=document.createElement('option'); o.value=m.id; o.textContent=m.nome; marcaSel.appendChild(o); }); if (prod && prod.marca_id) marcaSel.value = prod.marca_id; }
       const unSel = $('g-edit-unidade'); if (unSel && prod && prod.unidade_base) unSel.value = prod.unidade_base;
     }
   }
@@ -1320,6 +1321,25 @@ async function handleLogout() {
 
 function getUnidadSelect(){ return $('f-unid') || $('f-unidade') || null; }
 
+
+function startEditLista(id) {
+  if (!canEdit()) { showMsg('msg-lista', 'Apenas editores podem editar.'); return; }
+  const item = db.lista.find((i) => i.id === id);
+  if (!item) return;
+  editingListaId = id;
+  if ($('l-produto')) $('l-produto').value = item.produto_id || '';
+  if ($('l-categoria')) $('l-categoria').value = item.categoria_id || (produtoMap.get(item.produto_id)?.categoria_id || '');
+  populateSubcategoriaSelect('l-subcategoria', $('l-categoria')?.value || '', '(autom\u00e1tica)');
+  if ($('l-subcategoria')) $('l-subcategoria').value = item.subcategoria_id || '';
+  if ($('l-qtd')) $('l-qtd').value = item.quantidade || '';
+  if ($('l-unidade')) $('l-unidade').value = item.unidade || (produtoMap.get(item.produto_id)?.unidade_base || '');
+  if ($('l-prioridade')) $('l-prioridade').value = item.prioridade_id || '';
+  if ($('l-obs')) $('l-obs').value = item.observacao || '';
+  const btn = $('btn-salvar-lista'); if (btn) btn.textContent = '\uD83D\uDCBE Salvar altera\u00e7\u00f5es';
+  const cancel = $('btn-cancelar-lista'); if (cancel) cancel.classList.remove('hidden');
+  showMsg('msg-lista', 'Editando item da lista. Altere os campos e clique em "Salvar altera\u00e7\u00f5es".');
+  document.getElementById('form-lista')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
 function cancelEditLista() {
   editingListaId = null;
   const form = $('form-lista');
@@ -1618,7 +1638,7 @@ function renderComparar() {
       </tr>`;
     }).join('');
     div.innerHTML = `<p class="msg">Compara\u00e7\u00e3o considerando marca (melhor por marca destacado).</p>
-    <table class="data-table"><thead><tr><th>Mercado</th><th>Marca</th><th>Pre\u00e7o/unid.</th><th>Unid.</th><th>Data</th><th>Tipo</th></tr></thead><tbody>${html}</tbody></table>`;
+    <table class="data-table"><thead><tr><th>Mercado</th><th>Marca / Tipo</th><th>Pre\u00e7o/unid.</th><th>Unid.</th><th>Data</th><th>Tipo</th></tr></thead><tbody>${html}</tbody></table>`;
     return;
   }
 
@@ -1632,7 +1652,7 @@ function renderComparar() {
     <td>${r.data_compra ? 'Compra' : 'Pesquisa'}</td>
   </tr>`).join('');
   div.innerHTML = `<p class="msg"><strong>Melhor pre\u00e7o (ignorando marca):</strong> ${esc(melhor.mercadoNome)} - ${fmtMoeda(melhor.preco)} / ${esc(melhor.unidade||'')}</p>
-  <table class="data-table"><thead><tr><th>Mercado</th><th>Marca</th><th>Pre\u00e7o/unid.</th><th>Unid.</th><th>Data</th><th>Tipo</th></tr></thead><tbody>${html}</tbody></table>`;
+  <table class="data-table"><thead><tr><th>Mercado</th><th>Marca / Tipo</th><th>Pre\u00e7o/unid.</th><th>Unid.</th><th>Data</th><th>Tipo</th></tr></thead><tbody>${html}</tbody></table>`;
 }
 
 function setupHistoricoFilters() { /* filtros ligados em setupFiltros */ }
