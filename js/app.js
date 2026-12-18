@@ -1734,6 +1734,31 @@ function setupConfigSupabase() {
       updateSupabaseConfigStatus('Falha no teste de conex\u00e3o.', 'err');
     }
   });
+
+  const btnCopy = $('btn-copiar-config-supabase');
+  if (btnCopy) btnCopy.addEventListener('click', async () => {
+    const url = ($('cfg-supabase-url')?.value || '').trim();
+    const key = ($('cfg-supabase-key')?.value || '').trim();
+    if (!url || !key) { showMsg('msg-config-supabase', 'Preencha URL e chave antes de copiar.'); return; }
+    const texto = 'Configura\u00e7\u00e3o do app (Supabase)\nURL: ' + url + '\nChave (publishable/anon): ' + key;
+    try {
+      await navigator.clipboard.writeText(texto);
+      showMsg('msg-config-supabase', 'URL e chave copiadas.');
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = texto; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+      showMsg('msg-config-supabase', 'URL e chave copiadas.');
+    }
+  });
+
+  const btnWhats = $('btn-whatsapp-config-supabase');
+  if (btnWhats) btnWhats.addEventListener('click', () => {
+    const url = ($('cfg-supabase-url')?.value || '').trim();
+    const key = ($('cfg-supabase-key')?.value || '').trim();
+    if (!url || !key) { showMsg('msg-config-supabase', 'Preencha URL e chave antes de compartilhar.'); return; }
+    const texto = 'Configura\u00e7\u00e3o do app (Supabase)\nURL: ' + url + '\nChave (publishable/anon): ' + key;
+    window.open('https://wa.me/?text=' + encodeURIComponent(texto), '_blank');
+  });
 }
 
 // ===== Init =====

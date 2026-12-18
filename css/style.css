@@ -708,3 +708,15 @@ button[type="submit"]:active, #btn-comparar:active, #btn-modo-mercado:active { t
 }
 #btn-testar-config-supabase:hover { background:#dbeafe; }
 #btn-limpar-config-supabase:hover { background:#fef2f2; }
+
+#btn-copiar-config-supabase, #btn-whatsapp-config-supabase {
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: var(--radius-sm);
+  font-weight: 700;
+  cursor: pointer;
+}
+#btn-copiar-config-supabase { border:1px solid #cbd5e1; background:#fff; color: var(--text); }
+#btn-whatsapp-config-supabase { border:1px solid #86efac; background:#16a34a; color:#fff; }
+#btn-whatsapp-config-supabase:hover { background:#15803d; }
+#btn-copiar-config-supabase:hover { background:#f8fafc; }
