@@ -683,12 +683,22 @@ button[type="submit"]:active, #btn-comparar:active, #btn-modo-mercado:active { t
 #status-config-supabase.err { color: var(--danger); font-weight: 600; }
 
 /* Config Supabase buttons */
-#btn-salvar-config-supabase, #btn-testar-config-supabase, #btn-limpar-config-supabase {
-  min-height: 44px;
-  padding: 10px 16px;
+#form-supabase-config .form-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: stretch;
+}
+#btn-salvar-config-supabase, #btn-testar-config-supabase, #btn-limpar-config-supabase,
+#btn-copiar-config-supabase, #btn-whatsapp-config-supabase {
+  min-height: 46px;
+  padding: 10px 14px;
   border-radius: var(--radius-sm);
   font-weight: 700;
   cursor: pointer;
+  width: 100%;
+  white-space: normal;
+  line-height: 1.2;
 }
 #btn-salvar-config-supabase {
   border: none;
@@ -709,14 +719,15 @@ button[type="submit"]:active, #btn-comparar:active, #btn-modo-mercado:active { t
 #btn-testar-config-supabase:hover { background:#dbeafe; }
 #btn-limpar-config-supabase:hover { background:#fef2f2; }
 
-#btn-copiar-config-supabase, #btn-whatsapp-config-supabase {
-  min-height: 44px;
-  padding: 10px 16px;
-  border-radius: var(--radius-sm);
-  font-weight: 700;
-  cursor: pointer;
-}
+/* copy/whatsapp styles merged above */
 #btn-copiar-config-supabase { border:1px solid #cbd5e1; background:#fff; color: var(--text); }
 #btn-whatsapp-config-supabase { border:1px solid #86efac; background:#16a34a; color:#fff; }
 #btn-whatsapp-config-supabase:hover { background:#15803d; }
 #btn-copiar-config-supabase:hover { background:#f8fafc; }
+
+@media (max-width: 900px) {
+  #form-supabase-config .form-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  #form-supabase-config .form-actions { grid-template-columns: 1fr; }
+}
