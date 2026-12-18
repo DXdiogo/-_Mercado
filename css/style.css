@@ -731,3 +731,7 @@ button[type="submit"]:active, #btn-comparar:active, #btn-modo-mercado:active { t
 @media (max-width: 600px) {
   #form-supabase-config .form-actions { grid-template-columns: 1fr; }
 }
+
+/* Config form layout */
+#form-supabase-config.form-grid { grid-template-columns: 1fr; }
+#form-supabase-config input { width: 100%; min-height: 46px; font-size: 0.98rem; }
