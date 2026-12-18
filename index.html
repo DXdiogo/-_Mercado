@@ -50,6 +50,7 @@
     <button class="tab" data-tab="guia">&#129517; GUIA</button>
     <button class="tab" data-tab="historico">&#128220; HISTÓRICO</button>
     <button class="tab" data-tab="cadastros">&#9881;&#65039; CADASTRO</button>
+    <button class="tab" data-tab="config">&#128274; CONFIGURAÇÃO</button>
   </nav>
 
   <main>
@@ -527,6 +528,57 @@
       </div>
     </section>
 
+
+    <!-- ===== CONFIGURA??O / SETUP ===== -->
+    <section id="section-config" class="tab-pane">
+
+      <div class="hero-visual hero-visual-small">
+        <div class="hero-visual-copy">
+          <span class="hero-badge">&#128274; Configuração própria</span>
+          <h2>Use o app com sua própria base de dados</h2>
+          <p>Configure sua URL e chave do Supabase para ter seu próprio banco (sem compartilhar dados com ninguém).</p>
+        </div>
+        <div class="hero-visual-art" aria-hidden="true">
+          <img src="https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&w=900&q=70" alt="" loading="lazy">
+        </div>
+      </div>
+
+      <div class="panel panel-neutral">
+        <h2>Conectar ao seu Supabase</h2>
+        <p class="msg">Cole aqui os dados do <strong>seu</strong> projeto Supabase. A configuração fica salva apenas neste navegador/dispositivo.</p>
+        <form id="form-supabase-config" class="form-grid" novalidate>
+          <label>Supabase URL
+            <input type="url" id="cfg-supabase-url" placeholder="https://SEU-PROJETO.supabase.co">
+          </label>
+          <label>Supabase Anon / Publishable Key
+            <input type="text" id="cfg-supabase-key" placeholder="sb_publishable_... ou anon key">
+          </label>
+          <div class="form-actions" style="grid-column:1/-1;">
+            <button type="submit" id="btn-salvar-config-supabase">&#128190; Salvar configuração</button>
+            <button type="button" id="btn-limpar-config-supabase">&#128465; Limpar configuração local</button>
+            <button type="button" id="btn-testar-config-supabase">&#128269; Testar conexão</button>
+          </div>
+        </form>
+        <p id="msg-config-supabase" class="msg"></p>
+        <p id="status-config-supabase" class="msg"></p>
+      </div>
+
+      <div class="panel panel-suggest">
+        <h2>Passo a passo: criar sua própria base (Supabase)</h2>
+        <ol class="setup-steps">
+          <li><strong>Criar conta:</strong> acesse <a href="https://supabase.com" target="_blank" rel="noopener">supabase.com</a> e crie uma conta (grátis).</li>
+          <li><strong>Criar projeto:</strong> clique em <strong>New project</strong>, escolha nome/senha e aguarde o projeto ficar pronto.</li>
+          <li><strong>Pegar URL e chave:</strong> no projeto, vá em <strong>Project Settings</strong> &gt; <strong>API</strong>. Copie a <strong>Project URL</strong> e a chave <strong>anon/publishable</strong>.</li>
+          <li><strong>Criar tabelas:</strong> vá em <strong>SQL Editor</strong> &gt; <strong>New query</strong>, cole o conteúdo do arquivo <code>docs/schema.sql</code> do projeto e clique em <strong>Run</strong>.</li>
+          <li><strong>Criar usuário:</strong> vá em <strong>Authentication</strong> &gt; <strong>Users</strong> &gt; <strong>Add user</strong> e crie seu e-mail/senha.</li>
+          <li><strong>Definir perfil editor (opcional):</strong> no SQL Editor, rode:<br>
+            <code>insert into perfis (user_id, role) values ('SEU_USER_ID', 'editor') on conflict (user_id) do update set role='editor';</code>
+          </li>
+          <li><strong>Configurar no app:</strong> volte aqui, cole a URL e a chave, clique em <strong>Salvar configuração</strong> e recarregue a página.</li>
+        </ol>
+        <p class="msg"><strong>Importante:</strong> nunca use/compartilhe a chave <code>service_role</code>. Use apenas a chave <strong>anon/publishable</strong>.</p>
+      </div>
+    </section>
   </main>
 
   <script src="js/app.js"></script>

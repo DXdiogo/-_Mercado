@@ -1676,13 +1676,69 @@ function renderComparar() {
 
 function setupHistoricoFilters() { /* filtros ligados em setupFiltros */ }
 
+
+function updateSupabaseConfigStatus(msg, type) {
+  const status = $('status-config-supabase');
+  const cfg = (typeof getSupabaseConfig === 'function') ? getSupabaseConfig() : {url:'',anonKey:''};
+  const has = !!(cfg.url && cfg.anonKey);
+  if ($('cfg-supabase-url') && !$('cfg-supabase-url').value && cfg.url) $('cfg-supabase-url').value = cfg.url;
+  if ($('cfg-supabase-key') && !$('cfg-supabase-key').value && cfg.anonKey) $('cfg-supabase-key').value = cfg.anonKey;
+  if (status) {
+    status.className = 'msg ' + (type || (has ? 'ok' : ''));
+    status.textContent = msg || (has ? 'Configura\u00e7\u00e3o detectada para: ' + cfg.url : 'Nenhuma configura\u00e7\u00e3o do Supabase encontrada. Preencha acima para usar seu pr\u00f3prio banco.');
+  }
+}
+
+function setupConfigSupabase() {
+  updateSupabaseConfigStatus();
+  const form = $('form-supabase-config');
+  if (form) form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const url = ($('cfg-supabase-url')?.value || '').trim();
+    const key = ($('cfg-supabase-key')?.value || '').trim();
+    if (!url || !key) { showMsg('msg-config-supabase', 'Preencha URL e chave.'); return; }
+    saveSupabaseConfig(url, key);
+    resetSupabaseClient();
+    showMsg('msg-config-supabase', 'Configura\u00e7\u00e3o salva neste navegador. Recarregando...');
+    updateSupabaseConfigStatus('Configura\u00e7\u00e3o salva. Recarregando...', 'ok');
+    setTimeout(() => location.reload(), 600);
+  });
+
+  const btnClear = $('btn-limpar-config-supabase');
+  if (btnClear) btnClear.addEventListener('click', () => {
+    if (!confirm('Limpar configura\u00e7\u00e3o local deste navegador?')) return;
+    clearSupabaseConfig();
+    resetSupabaseClient();
+    if ($('cfg-supabase-url')) $('cfg-supabase-url').value = '';
+    if ($('cfg-supabase-key')) $('cfg-supabase-key').value = '';
+    showMsg('msg-config-supabase', 'Configura\u00e7\u00e3o local removida. Recarregue a p\u00e1gina.');
+    updateSupabaseConfigStatus('Configura\u00e7\u00e3o local removida.', '');
+  });
+
+  const btnTest = $('btn-testar-config-supabase');
+  if (btnTest) btnTest.addEventListener('click', async () => {
+    const url = ($('cfg-supabase-url')?.value || '').trim();
+    const key = ($('cfg-supabase-key')?.value || '').trim();
+    if (!url || !key) { showMsg('msg-config-supabase', 'Preencha URL e chave para testar.'); return; }
+    showMsg('msg-config-supabase', 'Testando conex\u00e3o...');
+    try {
+      const lib = window.supabase;
+      if (!lib) throw new Error('Biblioteca Supabase n\u00e3o carregou.');
+      const temp = lib.createClient(url, key);
+      const { error } = await temp.from('produtos').select('id').limit(1);
+      if (error) throw error;
+      showMsg('msg-config-supabase', 'Conex\u00e3o OK. Clique em "Salvar configura\u00e7\u00e3o".');
+      updateSupabaseConfigStatus('Conex\u00e3o testada com sucesso.', 'ok');
+    } catch (err) {
+      showMsg('msg-config-supabase', 'Falha no teste: ' + (err.message || err));
+      updateSupabaseConfigStatus('Falha no teste de conex\u00e3o.', 'err');
+    }
+  });
+}
+
 // ===== Init =====
 async function init() {
   const sb = await getSupabase();
-  if (!sb) {
-    showMsg('form-msg', 'Configure SUPABASE_URL e SUPABASE_ANON_KEY em js/config.js.');
-    return;
-  }
 
   setupTabs();
   setupForm();
@@ -1691,9 +1747,17 @@ async function init() {
   setupFiltros();
   setupModal();
   setupCadastros();
-  $('btn-comparar').addEventListener('click', renderComparar);
-  $('btn-login').addEventListener('click', handleLogin);
-  $('btn-sair').addEventListener('click', handleLogout);
+  setupConfigSupabase();
+  $('btn-comparar')?.addEventListener('click', renderComparar);
+  $('btn-login')?.addEventListener('click', handleLogin);
+  $('btn-sair')?.addEventListener('click', handleLogout);
+
+  if (!sb) {
+    updateSupabaseConfigStatus();
+    showMsg('login-erro', 'Supabase n\u00e3o configurado. Abra a aba Configura\u00e7\u00e3o para conectar seu banco.');
+    // permite usar a aba de configura\u00e7\u00e3o mesmo sem banco
+    return;
+  }
 
   async function applySession(session) {
     if (session) {
