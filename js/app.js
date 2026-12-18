@@ -1272,7 +1272,7 @@ function setupCadastros() {
     const nome = $('p-nome').value.trim();
     const categoria_id = $('p-categoria').value || null;
     const subcategoria_id = $('p-subcategoria') ? ($('p-subcategoria').value || null) : null;
-    const marca_id = $('p-marca').value || null;
+    const marca_id = $('p-marca') ? ($('p-marca').value || null) : null;
     const unidade_base = $('p-unidade').value || 'unidade';
     if (!nome) { showMsg('msg-produto', 'Informe o nome.'); return; }
     const { error } = await sb.from('produtos').insert([{ nome, categoria_id, subcategoria_id, marca_id, unidade_base }]);
