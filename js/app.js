@@ -331,6 +331,49 @@ function populateForms() {
   renderCadastrosListas();
 }
 
+
+function renderCadastrosListas() {
+  const mk = (arr, fmt) => {
+    if (!arr || !arr.length) return '<p class="msg">Nenhum item cadastrado.</p>';
+    return '<div class="cad-items">' + arr.map((x) => '<span class="cad-chip">' + esc(fmt(x)) + '</span>').join('') + '</div>';
+  };
+  const set = (id, html) => { const el=$(id); if(el) el.innerHTML = html; };
+  set('cad-list-mercado', mk(db.mercados, (m)=> m.nome));
+  set('cad-list-categoria', mk(db.categorias, (c)=> c.nome));
+  set('cad-list-subcategoria', mk(db.subcategorias || [], (s)=> (s.categoriaNome ? s.categoriaNome + ' / ' : '') + s.nome));
+  set('cad-list-marca', mk(db.marcas, (m)=> m.nome));
+  set('cad-list-prioridade', mk(db.prioridades || [], (p)=> p.nome));
+  set('cad-list-produto', mk(db.produtos, (p)=> {
+    const bits = [p.nome];
+    if (p.categoriaNome) bits.push('['+p.categoriaNome+']');
+    if (p.marcaNome) bits.push('('+p.marcaNome+')');
+    return bits.join(' ');
+  }));
+}
+
+function getPrecoPagoRegistro(r) {
+  if (r && r.preco_pago != null && !isNaN(Number(r.preco_pago))) return Number(r.preco_pago);
+  const text = ((r.observacao_compra || '') + ' ' + (r.observacao || ''));
+  const m = text.match(/Pago:\s*(?:R\$|US\$|EUR|\$)\s*([0-9.,]+)/i);
+  if (m) {
+    const raw = m[1].trim();
+    let v;
+    if (raw.includes(',') && raw.includes('.')) v = parseFloat(raw.replace(/\./g,'').replace(',','.'));
+    else v = parseFloat(raw.replace(',', '.'));
+    if (!isNaN(v)) return v;
+  }
+  return null;
+}
+
+function getQtdCompradaRegistro(r) {
+  const text = ((r && (r.observacao_compra || '')) + ' ' + ((r && r.observacao) || ''));
+  const m = text.match(/Qtd comprada:\s*([0-9.,]+)/i);
+  if (m) {
+    const v = parseFloat(m[1].replace(',', '.'));
+    if (!isNaN(v) && v > 0) return v;
+  }
+  return null;
+}
 function renderHistorico() {
   const div = $('historico-result');
   if (!div) return;
