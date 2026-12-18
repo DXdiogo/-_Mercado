@@ -92,13 +92,16 @@ async function loadData() {
     const produto = produtoMap.get(p.produto_id);
     const mercado = mercadoMap.get(p.mercado_id);
     const categoria = produto && catMap.has(produto.categoria_id) ? catMap.get(produto.categoria_id) : null;
-    const marca = produto && marcaMap.has(produto.marca_id) ? marcaMap.get(produto.marca_id) : null;
+    const marcaId = p.marca_id || (produto ? produto.marca_id : null);
+    const marca = marcaId && marcaMap.has(marcaId) ? marcaMap.get(marcaId) : null;
     return {
       ...p,
-      produtoNome: produto ? produto.nome : '',
-      mercadoNome: mercado ? mercado.nome : '',
+      produtoNome: produto ? produto.nome : '(produto removido)',
+      mercadoNome: mercado ? mercado.nome : '(mercado removido)',
       categoriaNome: categoria ? categoria.nome : '',
-      marcaNome: marca ? marca.nome : ''
+      marcaNome: marca ? marca.nome : '',
+      categoria_id: produto ? produto.categoria_id : null,
+      marca_id: marcaId || null
     };
   });
 
@@ -179,6 +182,13 @@ function populateForms() {
     db.categorias.forEach((c) => { const o=document.createElement('option'); o.value=c.id; o.textContent=c.nome; gCategoria.appendChild(o); });
     gCategoria.value = v;
   }
+  const gMarca = $('g-marca');
+  if (gMarca) {
+    const v = gMarca.value;
+    gMarca.innerHTML = '<option value="">Todas</option>';
+    db.marcas.forEach((m) => { const o=document.createElement('option'); o.value=m.id; o.textContent=m.nome; gMarca.appendChild(o); });
+    gMarca.value = v;
+  }
   const gMercadoFiltro = $('g-mercado');
   if (gMercadoFiltro) {
     const v = gMercadoFiltro.value;
@@ -228,268 +238,7 @@ function populateForms() {
       pCat.appendChild(o);
     });
   }
-  const pMarca = $('p-marca');
-  if (pMarca) {
-    pMarca.innerHTML = '<option value="">(sem marca)</option>';
-    db.marcas.forEach((m) => {
-      const o = document.createElement('option');
-      o.value = m.id;
-      o.textContent = m.nome;
-      pMarca.appendChild(o);
-    });
-  }
-
-  const lProduto = $('l-produto');
-  if (lProduto) {
-    lProduto.innerHTML = '';
-    db.produtos.forEach((p) => {
-      const o = document.createElement('option');
-      o.value = p.id;
-      o.textContent = p.nome;
-      lProduto.appendChild(o);
-    });
-  }
-  const lMarca = $('l-marca');
-  if (lMarca) {
-    lMarca.innerHTML = '<option value="">(qualquer)</option>';
-    db.marcas.forEach((m) => {
-      const o = document.createElement('option');
-      o.value = m.id;
-      o.textContent = m.nome;
-      lMarca.appendChild(o);
-    });
-  }
-  const lCategoria = $('l-categoria');
-  if (lCategoria) {
-    lCategoria.innerHTML = '<option value="">(automática)</option>';
-    db.categorias.forEach((c) => {
-      const o = document.createElement('option');
-      o.value = c.id;
-      o.textContent = c.nome;
-      lCategoria.appendChild(o);
-    });
-  }
-  const lPrioridade = $('l-prioridade');
-  if (lPrioridade) {
-    lPrioridade.innerHTML = '<option value="">(sem prioridade)</option>';
-    db.prioridades.forEach((p) => {
-      const o = document.createElement('option');
-      o.value = p.id;
-      o.textContent = p.nome;
-      lPrioridade.appendChild(o);
-    });
-  }
-  populateSubcategoriaSelect('l-subcategoria', $('l-categoria') ? $('l-categoria').value : '', '(automática)');
-  populateSubcategoriaSelect('p-subcategoria', $('p-categoria') ? $('p-categoria').value : '', '(nenhuma)');
-  const subcatCat = $('subcat-categoria');
-  if (subcatCat) {
-    subcatCat.innerHTML = '';
-    db.categorias.forEach((c) => {
-      const o = document.createElement('option'); o.value = c.id; o.textContent = c.nome; subcatCat.appendChild(o);
-    });
-  }
-  const lmMercado = $('lm-mercado');
-  if (lmMercado) {
-    lmMercado.innerHTML = '';
-    db.mercados.forEach((m) => {
-      const o = document.createElement('option');
-      o.value = m.id;
-      o.textContent = m.nome;
-      lmMercado.appendChild(o);
-    });
-  }
-
-  const lfCat = $('lf-categoria');
-  if (lfCat) {
-    const v = lfCat.value;
-    lfCat.innerHTML = '<option value="">Todas</option>';
-    db.categorias.forEach((c) => { const o=document.createElement('option'); o.value=c.id; o.textContent=c.nome; lfCat.appendChild(o); });
-    lfCat.value = v;
-  }
-  const lfPrio = $('lf-prioridade');
-  if (lfPrio) {
-    const v = lfPrio.value;
-    lfPrio.innerHTML = '<option value="">Todas</option>';
-    (db.prioridades||[]).forEach((pr) => { const o=document.createElement('option'); o.value=pr.id; o.textContent=pr.nome; lfPrio.appendChild(o); });
-    lfPrio.value = v;
-  }
-  const imMercado = $('im-mercado');
-  if (imMercado) {
-    const v = imMercado.value;
-    imMercado.innerHTML = '';
-    db.mercados.forEach((m) => { const o=document.createElement('option'); o.value=m.id; o.textContent=m.nome; imMercado.appendChild(o); });
-    imMercado.value = v || ($('lm-mercado')?.value || '');
-  }
-
-  const cfgMoedaEl = $('cfg-moeda');
-  if (cfgMoedaEl) cfgMoedaEl.value = moeda;
-
-  populateGerenciarSelect();
-  syncListaProdutoDefaults();
-  renderCadastrosListas();
-}
-
-
-function renderCadastrosListas() {
-  const mk = (arr, fmt) => {
-    if (!arr || !arr.length) return '<p class="msg">Nenhum item cadastrado.</p>';
-    return '<div class="cad-items">' + arr.map((x) => '<span class="cad-chip">' + esc(fmt(x)) + '</span>').join('') + '</div>';
-  };
-  const set = (id, html) => { const el=$(id); if(el) el.innerHTML = html; };
-  set('cad-list-mercado', mk(db.mercados, (m)=> m.nome));
-  set('cad-list-categoria', mk(db.categorias, (c)=> c.nome));
-  set('cad-list-subcategoria', mk(db.subcategorias || [], (s)=> (s.categoriaNome ? s.categoriaNome + ' / ' : '') + s.nome));
-  set('cad-list-marca', mk(db.marcas, (m)=> m.nome));
-  set('cad-list-prioridade', mk(db.prioridades || [], (p)=> p.nome));
-  set('cad-list-produto', mk(db.produtos, (p)=> {
-    const bits = [p.nome];
-    if (p.categoriaNome) bits.push('['+p.categoriaNome+']');
-    if (p.marcaNome) bits.push('('+p.marcaNome+')');
-    return bits.join(' ');
-  }));
-}
-function renderListPesquisas() {
-  const div = $('list-pesquisas');
-  if (!div) return;
-  if (!db.pesquisas.length) {
-    div.innerHTML = '<p>Nenhuma pesquisa cadastrada.</p>';
-    return;
-  }
-  const rows = db.pesquisas
-    .slice()
-    .sort((a, b) => (b.data_pesquisa || '').localeCompare(a.data_pesquisa || ''))
-    .map((r) => `
-      <tr>
-        <td>${esc(fmtData(r.data_pesquisa))}</td>
-        <td>${esc(r.produtoNome)}</td>
-        <td>${esc(r.mercadoNome)}</td>
-        <td>${esc(r.preco)}</td>
-        <td>${esc(r.unidade)}</td>
-        <td>${r.data_compra ? 'Sim (' + esc(r.data_compra) + ')' : 'Não'}</td>
-        <td>${esc(r.observacao || r.observacao_compra || '')}</td>
-      </tr>`)
-    .join('');
-  div.innerHTML = `<table class="data-table">
-    <thead><tr><th>Data</th><th>Produto</th><th>Mercado</th><th>Preço</th><th>Unidade</th><th>Compra</th><th>Observação</th></tr></thead>
-    <tbody>${rows}</tbody>
-  </table>`;
-}
-
-function getPrecoPagoRegistro(r) {
-  if (r && r.preco_pago != null && !isNaN(Number(r.preco_pago))) return Number(r.preco_pago);
-  const text = ((r.observacao_compra || '') + ' ' + (r.observacao || ''));
-  const m = text.match(/Pago:\s*(?:R\$|US\$|EUR|\$)\s*([0-9.,]+)/i);
-  if (m) {
-    const raw = m[1].trim();
-    let v;
-    if (raw.includes(',') && raw.includes('.')) v = parseFloat(raw.replace(/\./g,'').replace(',','.'));
-    else v = parseFloat(raw.replace(',', '.'));
-    if (!isNaN(v)) return v;
-  }
-  return null;
-}
-
-function getQtdCompradaRegistro(r) {
-  const text = ((r.observacao_compra || '') + ' ' + (r.observacao || ''));
-  const m = text.match(/Qtd comprada:\s*([0-9.,]+)/i);
-  if (m) {
-    const v = parseFloat(m[1].replace(',', '.'));
-    if (!isNaN(v) && v > 0) return v;
-  }
-  return null;
-}
-
-function renderHistorico() {
-  const div = $('historico-result');
-  const de = $('h-data-de') ? $('h-data-de').value : '';
-  const ate = $('h-data-ate') ? $('h-data-ate').value : '';
-  let rows = db.pesquisas.filter((r) => {
-    if ($('h-produto').value && r.produto_id !== $('h-produto').value) return false;
-    if ($('h-mercado').value && r.mercado_id !== $('h-mercado').value) return false;
-    const tipo = $('h-tipo').value;
-    if (tipo) {
-      const isCompra = !!r.data_compra;
-      if (tipo === 'compra' && !isCompra) return false;
-      if (tipo === 'pesquisa' && isCompra) return false;
-    }
-    if (de && (r.data_pesquisa || '') < de) return false;
-    if (ate && (r.data_pesquisa || '') > ate) return false;
-    return true;
-  }).sort((a, b) => (a.produtoNome||'').localeCompare(b.produtoNome||'', 'pt-BR') || (a.mercadoNome||'').localeCompare(b.mercadoNome||'', 'pt-BR') || (b.data_pesquisa || '').localeCompare(a.data_pesquisa || ''));
-
-  if (!rows.length) {
-    div.innerHTML = '<p>Nenhum registro encontrado.</p>';
-    return;
-  }
-  const acoesHeader = canEdit() ? '<th>A\u00e7\u00f5es</th>' : '';
-  const html = rows.map((r) => {
-    const acoes = canEdit()
-      ? `<td>
-          <button type="button" class="btn-small" data-action="edit" data-id="${esc(r.id)}">\u270F\uFE0F Editar</button>
-          <button type="button" class="btn-small btn-danger" data-action="delete" data-id="${esc(r.id)}">\uD83D\uDDD1 Excluir</button>
-        </td>`
-      : '';
-    const totalPago = (r.data_compra || r.preco_pago != null) ? getTotalCompra(r) : null;
-    const qtdComprada = getQtdCompradaRegistro(r);
-    const qtdEmb = (r.quantidade_ref != null && !isNaN(Number(r.quantidade_ref))) ? Number(r.quantidade_ref) : null;
-    const detalhe = [
-      qtdEmb != null ? ('Emb.: ' + qtdEmb + ' ' + (r.unidade || '')) : '',
-      qtdComprada != null ? ('Qtd: ' + qtdComprada) : ''
-    ].filter(Boolean).join(' | ');
-    return `
-    <tr>
-      <td>${esc(fmtData(r.data_pesquisa))}</td>
-      <td>${r.data_compra ? esc(fmtData(r.data_compra)) : '—'}</td>
-      <td>${esc(r.produtoNome)}</td>
-      <td>${esc(r.mercadoNome)}</td>
-      <td>${fmtMoeda(r.preco)}</td>
-      <td>${esc(r.unidade)}</td>
-      <td>${totalPago != null ? fmtMoeda(totalPago) : '—'}</td>
-      <td>${esc(detalhe || '—')}</td>
-      <td>${r.data_compra ? 'Compra' : 'Pesquisa'}</td>
-      ${acoes}
-    </tr>`;
-  }).join('');
-  const totalCompras = rows.filter((r) => r.data_compra).reduce((soma, r) => soma + getTotalCompra(r), 0);
-  const qtdCompras = rows.filter((r) => r.data_compra).length;
-  const resumo = `<p class="msg"><strong>Registros:</strong> ${rows.length} | <strong>Compras:</strong> ${qtdCompras} | <strong>Total gasto (compras filtradas):</strong> ${fmtMoeda(totalCompras)}</p>`;
-  div.innerHTML = resumo + `<table class="data-table">
-    <thead><tr><th>Data pesquisa</th><th>Data compra</th><th>Produto</th><th>Mercado</th><th>Pre\u00e7o/unid. (compara\u00e7\u00e3o)</th><th>Unid.</th><th>Total pago</th><th>Detalhe</th><th>Tipo</th>${acoesHeader}</tr></thead>
-    <tbody>${html}</tbody>
-  </table>`;
-}
-
-
-function renderLista() {
-  const div = $('lista-itens');
-  if (!div) return;
-
-  const filtroCat = $('lf-categoria')?.value || '';
-  const filtroPrio = $('lf-prioridade')?.value || '';
-  const filtroStatus = $('lf-status')?.value || '';
-  const mercadoSel = $('lm-mercado')?.value || '';
-  const bestByProduto = getBestByProduto();
-
-  const itens = db.lista.filter((item) => {
-    if (filtroCat && item.categoria_id !== filtroCat) return false;
-    if (filtroPrio && item.prioridade_id !== filtroPrio) return false;
-    if (filtroStatus === 'pendente' && item.comprado) return false;
-    if (filtroStatus === 'comprado' && !item.comprado) return false;
-    return true;
-  }).sort((a,b)=> (a.produtoNome||'').localeCompare(b.produtoNome||'', 'pt-BR') || (a.marcaNome||'').localeCompare(b.marcaNome||'', 'pt-BR'));
-
-  // total carrinho (comprados)
-  let totalCarrinho = 0;
-  for (const item of db.lista.filter((i) => i.comprado)) {
-    const compras = db.pesquisas
-      .filter((p) => p.produto_id === item.produto_id && p.data_compra)
-      .sort((a,b) => (b.data_compra || b.data_pesquisa || '').localeCompare(a.data_compra || a.data_pesquisa || ''));
-    const compra = compras.find((p) => mercadoSel && p.mercado_id === mercadoSel) || compras[0];
-    if (compra) {
-      totalCarrinho += getTotalCompra(compra, item.quantidade);
-    }
-  }
-  const totalEl = $('cart-total');
+    const totalEl = $('cart-total');
   if (totalEl) totalEl.textContent = 'Total do carrinho (comprados): ' + fmtMoeda(totalCarrinho);
 
   if (!itens.length) {
@@ -498,7 +247,6 @@ function renderLista() {
   }
 
   const rows = itens.map((item) => {
-    const marca = item.marcaNome ? esc(item.marcaNome) : '\u2014';
     const cat = item.categoriaNome ? esc(item.categoriaNome) : '\u2014';
     const sub = item.subcategoriaNome ? esc(item.subcategoriaNome) : '\u2014';
     const qtd = item.quantidade ? esc(item.quantidade) : '\u2014';
@@ -523,7 +271,6 @@ function renderLista() {
         <input type="checkbox" data-list-toggle="${esc(item.id)}" ${checked} ${canEdit() ? '' : 'disabled'}>
         <span>${esc(item.produtoNome)}${badge}${bestIcon}</span>
       </label></td>
-      <td>${marca}</td>
       <td>${cat}</td>
       <td>${sub}</td>
       <td>${qtd}</td>
@@ -534,7 +281,7 @@ function renderLista() {
     </tr>`;
   }).join('');
 
-  div.innerHTML = `<table class="data-table"><thead><tr><th>Produto / Peguei</th><th>Marca</th><th>Cat.</th><th>Sub.</th><th>Qtd.</th><th>Un.</th><th>Prior.</th><th>Obs.</th><th>A\u00e7\u00f5es</th></tr></thead><tbody>${rows}</tbody></table>`;
+  div.innerHTML = `<table class="data-table"><thead><tr><th>Produto / Peguei</th><th>Cat.</th><th>Sub.</th><th>Qtd.</th><th>Un.</th><th>Prior.</th><th>Obs.</th><th>A\u00e7\u00f5es</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 function renderGuia() {
   const div = $('guia-result');
@@ -547,24 +294,46 @@ function renderGuia() {
   const fProduto = $('g-produto')?.value || '';
   const fCategoria = $('g-categoria')?.value || '';
   const fMercado = $('g-mercado')?.value || '';
+  const fMarca = $('g-marca')?.value || '';
+  const considerarMarca = ($('g-considerar-marca')?.value === 'sim');
 
   const rows = [];
   for (const p of db.produtos) {
     if (fProduto && p.id !== fProduto) continue;
     if (fCategoria && p.categoria_id !== fCategoria) continue;
 
-    const rs = db.pesquisas.filter((r) => r.produto_id === p.id);
+    let rs = db.pesquisas.filter((r) => r.produto_id === p.id);
+    if (fMarca) rs = rs.filter((r) => r.marca_id === fMarca);
+
     if (!rs.length) {
-      rows.push({ produto: p.nome, produtoId: p.id, categoria: p.categoriaNome || '?', preco: null, mercado: '?', mercadoId: '', data: '', unidade: p.unidade_base || '' });
+      if (!considerarMarca && !fMarca) rows.push({ produto: p.nome, marca: '?', categoria: p.categoriaNome || '?', preco: null, mercado: '?', mercadoId: '', data: '', unidade: p.unidade_base || '' });
       continue;
     }
-    rs.sort((a,b) => (Number(a.preco) - Number(b.preco)) || (b.data_pesquisa||'').localeCompare(a.data_pesquisa||''));
-    const best = rs[0];
-    if (fMercado && best.mercado_id !== fMercado) continue;
-    rows.push({ produto: p.nome, produtoId: p.id, categoria: p.categoriaNome || '?', preco: Number(best.preco), mercado: best.mercadoNome, mercadoId: best.mercado_id, data: best.data_pesquisa, unidade: best.unidade || p.unidade_base || '' });
+
+    if (considerarMarca) {
+      const byMarca = new Map();
+      rs.forEach((r) => {
+        const key = r.marca_id || '__sem_marca__';
+        const arr = byMarca.get(key) || [];
+        arr.push(r);
+        byMarca.set(key, arr);
+      });
+      for (const [marcaId, arr] of byMarca.entries()) {
+        arr.sort((a,b) => (Number(a.preco) - Number(b.preco)) || (b.data_pesquisa||'').localeCompare(a.data_pesquisa||''));
+        const best = arr[0];
+        if (fMercado && best.mercado_id !== fMercado) continue;
+        if (fMarca && marcaId !== fMarca) continue;
+        rows.push({ produto: p.nome, marca: best.marcaNome || '?', categoria: p.categoriaNome || '?', preco: Number(best.preco), mercado: best.mercadoNome, mercadoId: best.mercado_id, data: best.data_pesquisa, unidade: best.unidade || p.unidade_base || '' });
+      }
+    } else {
+      rs.sort((a,b) => (Number(a.preco) - Number(b.preco)) || (b.data_pesquisa||'').localeCompare(a.data_pesquisa||''));
+      const best = rs[0];
+      if (fMercado && best.mercado_id !== fMercado) continue;
+      rows.push({ produto: p.nome, marca: (fMarca ? (best.marcaNome || '?') : '?'), categoria: p.categoriaNome || '?', preco: Number(best.preco), mercado: best.mercadoNome, mercadoId: best.mercado_id, data: best.data_pesquisa, unidade: best.unidade || p.unidade_base || '' });
+    }
   }
 
-  rows.sort((a,b) => (a.produto||'').localeCompare(b.produto||'', 'pt-BR') || (a.mercado||'').localeCompare(b.mercado||'', 'pt-BR'));
+  rows.sort((a,b) => (a.produto||'').localeCompare(b.produto||'', 'pt-BR') || (a.marca||'').localeCompare(b.marca||'', 'pt-BR') || (a.mercado||'').localeCompare(b.mercado||'', 'pt-BR'));
 
   if (!rows.length) {
     div.innerHTML = '<p>Nenhum item encontrado para os filtros selecionados.</p>';
@@ -574,6 +343,7 @@ function renderGuia() {
   const html = rows.map((r) => `
     <tr>
       <td>${esc(r.produto)}</td>
+      <td>${esc(r.marca || '—')}</td>
       <td>${esc(r.categoria)}</td>
       <td>${r.preco != null ? fmtMoeda(r.preco) : '—'}</td>
       <td>${esc(r.unidade || '—')}</td>
@@ -582,7 +352,7 @@ function renderGuia() {
     </tr>`).join('');
 
   div.innerHTML = `<table class="data-table">
-    <thead><tr><th>Produto</th><th>Categoria</th><th>Melhor pre\u00e7o (unid.)</th><th>Unid.</th><th>Mercado</th><th>Data</th></tr></thead>
+    <thead><tr><th>Produto</th><th>Marca</th><th>Categoria</th><th>Melhor pre\u00e7o (unid.)</th><th>Unid.</th><th>Mercado</th><th>Data</th></tr></thead>
     <tbody>${html}</tbody>
   </table>`;
 }
@@ -810,7 +580,7 @@ function setupLista() {
     if (!canEdit()) { showMsg('msg-lista', 'Apenas editores podem alterar a lista.'); return; }
     const sb = await getSupabase(); if (!sb) return;
     const produto_id = $('l-produto').value;
-    const marca_id = $('l-marca').value || null;
+    const marca_id = null; // marca definida na compra/pesquisa (janela ITEM)
     const categoria_id = $('l-categoria') ? ($('l-categoria').value || null) : null;
     const prioridade_id = $('l-prioridade') ? ($('l-prioridade').value || null) : null;
     const quantidade = $('l-qtd').value.trim() || null;
@@ -938,7 +708,7 @@ function setupFiltros() {
       el.addEventListener('input', renderHistorico);
     }
   });
-  ['g-produto','g-categoria','g-mercado'].forEach((id) => {
+  ['g-produto','g-categoria','g-mercado','g-marca','g-considerar-marca'].forEach((id) => {
     const el = $(id);
     if (el) el.addEventListener('change', renderGuia);
   });
@@ -994,6 +764,7 @@ function abrirModalItem(itemId) {
   $('item-modal-produto').textContent = (item.produtoNome || '') + (item.marcaNome ? ' - ' + item.marcaNome : '');
   const wrap = $('im-produto-wrap'); if (wrap) wrap.classList.add('hidden');
   if ($('im-mercado')) $('im-mercado').value = $('lm-mercado')?.value || $('im-mercado').value || '';
+  if ($('im-marca')) $('im-marca').value = item.marca_id || '';
   if ($('im-preco-pago')) $('im-preco-pago').value = '';
   if ($('im-qtd-ref')) $('im-qtd-ref').value = '1';
   if ($('im-qtd')) {
@@ -1024,6 +795,7 @@ function abrirModalItemDireto(tipo) {
     const lprod = $('l-produto'); if (lprod && lprod.value) sel.value = lprod.value;
   }
   if ($('im-mercado')) $('im-mercado').value = $('lm-mercado')?.value || $('im-mercado').value || '';
+  if ($('im-marca')) $('im-marca').value = '';
   if ($('im-preco-pago')) $('im-preco-pago').value = '';
   if ($('im-qtd-ref')) $('im-qtd-ref').value = '1';
   if ($('im-qtd')) $('im-qtd').value = '1';
@@ -1057,6 +829,7 @@ async function confirmarModalItem() {
   const sb = await getSupabase(); if (!sb) return;
 
   const mercadoId = $('im-mercado')?.value || '';
+  const marca_id = $('im-marca')?.value || null;
   const { precoPago, qtdRef, qtdComprada, total, precoUnitBase, unidadeBase, unidade } = calcularTotalItemModal();
   const produtoId = item ? item.produto_id : ($('im-produto')?.value || '');
   const prod = produtoMap.get(produtoId);
@@ -1085,6 +858,7 @@ async function confirmarModalItem() {
   const payload = {
     produto_id: produtoId,
     mercado_id: mercadoId,
+    marca_id: marca_id,
     data_pesquisa: data,
     preco: Number(precoParaComparacao.toFixed(4)),
     unidade: unidadeParaComparacao,
@@ -1566,22 +1340,50 @@ function cancelEditPesquisa() {
 // ===== Comparar =====
 function renderComparar() {
   const produtoId = $('c-produto')?.value || '';
+  const considerarMarca = ($('c-considerar-marca')?.value === 'sim');
   const div = $('comparar-result');
   if (!div) return;
   if (!produtoId) { div.innerHTML = '<p>Selecione um produto.</p>'; return; }
-  const rows = db.pesquisas.filter((r) => r.produto_id === produtoId)
-    .sort((a,b)=> (Number(a.preco)-Number(b.preco)) || (a.mercadoNome||'').localeCompare(b.mercadoNome||'', 'pt-BR'));
+  let rows = db.pesquisas.filter((r) => r.produto_id === produtoId)
+    .sort((a,b)=> (Number(a.preco)-Number(b.preco)) || (a.mercadoNome||'').localeCompare(b.mercadoNome||'', 'pt-BR') || (a.marcaNome||'').localeCompare(b.marcaNome||'', 'pt-BR'));
   if (!rows.length) { div.innerHTML = '<p>Nenhuma pesquisa encontrada para este produto.</p>'; return; }
+
+  if (considerarMarca) {
+    // mostra por marca (cada registro) mas destaca melhor por marca
+    const bestByMarca = new Map();
+    rows.forEach((r) => {
+      const k = r.marca_id || '__sem__';
+      const prev = bestByMarca.get(k);
+      if (!prev || Number(r.preco) < Number(prev.preco)) bestByMarca.set(k, r);
+    });
+    const html = rows.map((r) => {
+      const best = bestByMarca.get(r.marca_id || '__sem__');
+      const isBest = best && best.id === r.id;
+      return `<tr class="${isBest?'best-price':''}">
+        <td>${esc(r.mercadoNome)}</td>
+        <td>${esc(r.marcaNome || '—')}</td>
+        <td>${fmtMoeda(r.preco)}</td>
+        <td>${esc(r.unidade||'')}</td>
+        <td>${esc(fmtData(r.data_pesquisa))}</td>
+        <td>${r.data_compra ? 'Compra' : 'Pesquisa'}</td>
+      </tr>`;
+    }).join('');
+    div.innerHTML = `<p class="msg">Compara\u00e7\u00e3o considerando marca (melhor por marca destacado).</p>
+    <table class="data-table"><thead><tr><th>Mercado</th><th>Marca</th><th>Pre\u00e7o/unid.</th><th>Unid.</th><th>Data</th><th>Tipo</th></tr></thead><tbody>${html}</tbody></table>`;
+    return;
+  }
+
   const melhor = rows[0];
   const html = rows.map((r) => `<tr class="${r.id===melhor.id?'best-price':''}">
     <td>${esc(r.mercadoNome)}</td>
+    <td>${esc(r.marcaNome || '—')}</td>
     <td>${fmtMoeda(r.preco)}</td>
     <td>${esc(r.unidade||'')}</td>
     <td>${esc(fmtData(r.data_pesquisa))}</td>
     <td>${r.data_compra ? 'Compra' : 'Pesquisa'}</td>
   </tr>`).join('');
-  div.innerHTML = `<p class="msg"><strong>Melhor pre\u00e7o:</strong> ${esc(melhor.mercadoNome)} - ${fmtMoeda(melhor.preco)} / ${esc(melhor.unidade||'')}</p>
-  <table class="data-table"><thead><tr><th>Mercado</th><th>Pre\u00e7o/unid.</th><th>Unid.</th><th>Data</th><th>Tipo</th></tr></thead><tbody>${html}</tbody></table>`;
+  div.innerHTML = `<p class="msg"><strong>Melhor pre\u00e7o (ignorando marca):</strong> ${esc(melhor.mercadoNome)} - ${fmtMoeda(melhor.preco)} / ${esc(melhor.unidade||'')}</p>
+  <table class="data-table"><thead><tr><th>Mercado</th><th>Marca</th><th>Pre\u00e7o/unid.</th><th>Unid.</th><th>Data</th><th>Tipo</th></tr></thead><tbody>${html}</tbody></table>`;
 }
 
 function setupHistoricoFilters() { /* filtros ligados em setupFiltros */ }

@@ -66,11 +66,6 @@
           <label>Produto
             <select id="l-produto" required></select>
           </label>
-          <label>Marca (opcional)
-            <select id="l-marca">
-              <option value="">(qualquer)</option>
-            </select>
-          </label>
           <label>Categoria
             <select id="l-categoria">
               <option value="">(automática)</option>
@@ -142,6 +137,11 @@
           <label>Mercado
             <select id="im-mercado"></select>
           </label>
+          <label>Marca (opcional)
+            <select id="im-marca">
+              <option value="">(sem marca)</option>
+            </select>
+          </label>
           <label>Preço pago (total da embalagem/item)
             <input type="number" id="im-preco-pago" step="0.01" min="0" placeholder="ex.: 4,90">
           </label>
@@ -210,8 +210,17 @@
         <label>Categoria
           <select id="g-categoria"><option value="">Todas</option></select>
         </label>
+        <label>Marca
+          <select id="g-marca"><option value="">Todas</option></select>
+        </label>
         <label>Mercado (melhor preço)
           <select id="g-mercado"><option value="">Todos</option></select>
+        </label>
+        <label>Comparar por marca
+          <select id="g-considerar-marca">
+            <option value="nao">Não (ignorar marca)</option>
+            <option value="sim">Sim (considerar marca)</option>
+          </select>
         </label>
       </div>
       <div id="guia-result"></div>

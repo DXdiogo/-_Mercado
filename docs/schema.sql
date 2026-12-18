@@ -68,6 +68,7 @@ create table if not exists pesquisas (
   observacao_compra text,
   preco_pago numeric(12,2),
   quantidade_ref numeric(12,4),
+  marca_id uuid references marcas(id) on delete set null,
   created_at timestamptz not null default now(),
   constraint chk_data_compra check (data_compra is null or data_compra >= data_pesquisa)
 );
