@@ -14,9 +14,20 @@
   <script src="js/supabase.js"></script>
 </head>
 <body>
-  <header class="app-header">
-    <div class="brand">
-      <h1>Acompanhamento de Preços</h1>
+    <header class="app-header">
+    <div class="brand header-brand">
+      <div class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width="46" height="46" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="32" cy="32" r="30" fill="#EEF2FF" stroke="#C7D2FE"/>
+          <path d="M18 22h4l2.2 14.5a2 2 0 0 0 2 1.7h14.7a2 2 0 0 0 1.9-1.4L46 28H26" stroke="#4F46E5" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="29" cy="43" r="2.3" fill="#4F46E5"/><circle cx="40" cy="43" r="2.3" fill="#4F46E5"/>
+          <path d="M35 14l8 2-2 8-8-2 2-8Z" fill="#A5B4FC" stroke="#6366F1" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <div>
+        <h1>Acompanhamento de Preços</h1>
+        <p class="header-sub">Compare mercados, monte sua lista e compre melhor</p>
+      </div>
     </div>
     <div id="user-area" class="user-area">
       <div id="login-form" class="login-form hidden">
@@ -44,6 +55,17 @@
   <main>
     <!-- ===== LISTA DE COMPRAS ===== -->
     <section id="section-lista" class="tab-pane active">
+
+      <div class="hero-visual">
+        <div class="hero-visual-copy">
+          <span class="hero-badge">&#128722; Compras inteligentes</span>
+          <h2>Planeje, compare e economize</h2>
+          <p>Monte sua lista, registre preços por mercado e veja onde vale mais a pena comprar.</p>
+        </div>
+        <div class="hero-visual-art" aria-hidden="true">
+          <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?auto=format&fit=crop&w=900&q=70" alt="" loading="lazy">
+        </div>
+      </div>
 
       <div class="panel panel-suggest">
         <h2 style="margin-top:0;">MELHOR COMPRA</h2>
@@ -202,7 +224,7 @@
 
     <!-- ===== GUIA ===== -->
     <section id="section-guia" class="tab-pane">
-      <h2>Guia dos melhores preços</h2>
+      <div class="section-title-row"><span class="section-icon" aria-hidden="true">&#128717;</span><div><h2>Guia dos melhores preços</h2><p class="msg">Veja rapidamente onde cada produto está mais barato.</p></div></div>
       <div class="form-grid filtros">
         <label>Produto
           <select id="g-produto"><option value="">Todos</option></select>
@@ -312,7 +334,7 @@
 
         <!-- ===== CADASTRO (CONFIGURAÇÕES) ===== -->
     <section id="section-cadastros" class="tab-pane">
-      <h2>Cadastro</h2>
+      <div class="section-title-row"><span class="section-icon" aria-hidden="true">&#129382;</span><div><h2>Cadastro</h2><p class="msg">Cadastre mercados, produtos e categorias para usar no app.</p></div></div>
       <p class="msg">Apenas usuários com perfil <strong>editor</strong> podem cadastrar. Cadastre aqui os dados base usados pelo app.</p>
 
       <div class="panel panel-neutral">
