@@ -666,3 +666,11 @@ button[type="submit"]:active, #btn-comparar:active, #btn-modo-mercado:active { t
   .hero-visual-copy h2 { font-size: 1.35rem; }
   .header-brand { align-items:flex-start; }
 }
+
+.hero-visual-small { margin-bottom: 16px; }
+.hero-visual-small .hero-visual-copy { padding: 22px 24px; }
+.hero-visual-small .hero-visual-copy h2 { font-size: 1.35rem; }
+.hero-visual-small .hero-visual-art { min-height: 170px; max-height: 220px; }
+@media (max-width: 800px) {
+  .hero-visual-small .hero-visual-art { min-height: 150px; max-height: 180px; }
+}
