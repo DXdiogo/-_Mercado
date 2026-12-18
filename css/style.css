@@ -707,23 +707,23 @@ button[type="submit"]:active, #btn-comparar:active, #btn-modo-mercado:active { t
   box-shadow: 0 4px 12px rgba(79, 70, 229, 0.2);
 }
 #btn-testar-config-supabase {
-  border: 1px solid #93c5fd;
-  background: #eff6ff;
-  color: #1d4ed8;
+  border: 1px solid #1d4ed8;
+  background: #2563eb;
+  color: #fff;
 }
 #btn-limpar-config-supabase {
-  border: 1px solid #fecaca;
-  background: #fff;
-  color: #dc2626;
+  border: 1px solid #dc2626;
+  background: #ef4444;
+  color: #fff;
 }
-#btn-testar-config-supabase:hover { background:#dbeafe; }
-#btn-limpar-config-supabase:hover { background:#fef2f2; }
+#btn-testar-config-supabase:hover { background:#1d4ed8; }
+#btn-limpar-config-supabase:hover { background:#dc2626; }
 
 /* copy/whatsapp styles merged above */
-#btn-copiar-config-supabase { border:1px solid #cbd5e1; background:#fff; color: var(--text); }
+#btn-copiar-config-supabase { border:1px solid #475569; background:#64748b; color:#fff; }
 #btn-whatsapp-config-supabase { border:1px solid #86efac; background:#16a34a; color:#fff; }
 #btn-whatsapp-config-supabase:hover { background:#15803d; }
-#btn-copiar-config-supabase:hover { background:#f8fafc; }
+#btn-copiar-config-supabase:hover { background:#475569; }
 
 @media (max-width: 900px) {
   #form-supabase-config .form-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
