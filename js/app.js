@@ -238,52 +238,98 @@ function populateForms() {
       pCat.appendChild(o);
     });
   }
-    const totalEl = $('cart-total');
-  if (totalEl) totalEl.textContent = 'Total do carrinho (comprados): ' + fmtMoeda(totalCarrinho);
-
-  if (!itens.length) {
-    div.innerHTML = '<p>Nenhum item na lista.</p>';
-    return;
+  const lProduto = $('l-produto');
+  if (lProduto) {
+    lProduto.innerHTML = '';
+    db.produtos.forEach((p) => {
+      const o = document.createElement('option');
+      o.value = p.id;
+      o.textContent = p.nome;
+      lProduto.appendChild(o);
+    });
+  }
+  const lCategoria = $('l-categoria');
+  if (lCategoria) {
+    const v = lCategoria.value;
+    lCategoria.innerHTML = '<option value="">(autom\u00e1tica)</option>';
+    db.categorias.forEach((c) => {
+      const o = document.createElement('option');
+      o.value = c.id;
+      o.textContent = c.nome;
+      lCategoria.appendChild(o);
+    });
+    lCategoria.value = v;
+  }
+  const lPrioridade = $('l-prioridade');
+  if (lPrioridade) {
+    const v = lPrioridade.value;
+    lPrioridade.innerHTML = '<option value="">(sem prioridade)</option>';
+    db.prioridades.forEach((p) => {
+      const o = document.createElement('option');
+      o.value = p.id;
+      o.textContent = p.nome;
+      lPrioridade.appendChild(o);
+    });
+    lPrioridade.value = v;
+  }
+  populateSubcategoriaSelect('l-subcategoria', $('l-categoria') ? $('l-categoria').value : '', '(autom\u00e1tica)');
+  populateSubcategoriaSelect('p-subcategoria', $('p-categoria') ? $('p-categoria').value : '', '(nenhuma)');
+  const subcatCat = $('subcat-categoria');
+  if (subcatCat) {
+    subcatCat.innerHTML = '';
+    db.categorias.forEach((c) => {
+      const o = document.createElement('option'); o.value = c.id; o.textContent = c.nome; subcatCat.appendChild(o);
+    });
+  }
+  const lmMercado = $('lm-mercado');
+  if (lmMercado) {
+    const v = lmMercado.value;
+    lmMercado.innerHTML = '';
+    db.mercados.forEach((m) => {
+      const o = document.createElement('option');
+      o.value = m.id;
+      o.textContent = m.nome;
+      lmMercado.appendChild(o);
+    });
+    lmMercado.value = v || lmMercado.value;
   }
 
-  const rows = itens.map((item) => {
-    const cat = item.categoriaNome ? esc(item.categoriaNome) : '\u2014';
-    const sub = item.subcategoriaNome ? esc(item.subcategoriaNome) : '\u2014';
-    const qtd = item.quantidade ? esc(item.quantidade) : '\u2014';
-    const un = item.unidade ? esc(item.unidade) : '\u2014';
-    const prio = item.prioridadeNome ? esc(item.prioridadeNome) : '\u2014';
-    const obs = item.observacao ? esc(item.observacao) : '\u2014';
-    const checked = item.comprado ? 'checked' : '';
-    const rowClass = item.comprado ? 'list-item-bought' : '';
-    const badge = item.comprado ? '<span class="badge-bought">OK</span>' : '';
+  const lfCat = $('lf-categoria');
+  if (lfCat) {
+    const v = lfCat.value;
+    lfCat.innerHTML = '<option value="">Todas</option>';
+    db.categorias.forEach((c) => { const o=document.createElement('option'); o.value=c.id; o.textContent=c.nome; lfCat.appendChild(o); });
+    lfCat.value = v;
+  }
+  const lfPrio = $('lf-prioridade');
+  if (lfPrio) {
+    const v = lfPrio.value;
+    lfPrio.innerHTML = '<option value="">Todas</option>';
+    (db.prioridades||[]).forEach((pr) => { const o=document.createElement('option'); o.value=pr.id; o.textContent=pr.nome; lfPrio.appendChild(o); });
+    lfPrio.value = v;
+  }
+  const imMarca = $('im-marca');
+  if (imMarca) {
+    const v = imMarca.value;
+    imMarca.innerHTML = '<option value="">(sem marca)</option>';
+    db.marcas.forEach((m) => { const o=document.createElement('option'); o.value=m.id; o.textContent=m.nome; imMarca.appendChild(o); });
+    imMarca.value = v;
+  }
+  const imMercado = $('im-mercado');
+  if (imMercado) {
+    const v = imMercado.value;
+    imMercado.innerHTML = '';
+    db.mercados.forEach((m) => { const o=document.createElement('option'); o.value=m.id; o.textContent=m.nome; imMercado.appendChild(o); });
+    imMercado.value = v || ($('lm-mercado')?.value || '');
+  }
 
-    const best = bestByProduto.get(item.produto_id);
-    const isBestHere = !!(mercadoSel && best && best.mercado_id === mercadoSel);
-    const bestIcon = isBestHere ? '<span class="best-buy-icon" title="Melhor pre\u00e7o neste mercado">\u2B50 Melhor pre\u00e7o</span>' : '';
+  const cfgMoedaEl = $('cfg-moeda');
+  if (cfgMoedaEl) cfgMoedaEl.value = moeda;
 
-    const acoes = canEdit()
-      ? `<button type="button" class="btn-small" data-list-edit="${esc(item.id)}">\u270F\uFE0F Editar</button>
-         <button type="button" class="btn-small btn-danger" data-list-del="${esc(item.id)}">\uD83D\uDDD1 Excluir</button>`
-      : '';
-
-    return `<tr class="${rowClass}">
-      <td><label style="flex-direction:row;align-items:center;gap:8px;font-weight:500;color:inherit;">
-        <input type="checkbox" data-list-toggle="${esc(item.id)}" ${checked} ${canEdit() ? '' : 'disabled'}>
-        <span>${esc(item.produtoNome)}${badge}${bestIcon}</span>
-      </label></td>
-      <td>${cat}</td>
-      <td>${sub}</td>
-      <td>${qtd}</td>
-      <td>${un}</td>
-      <td>${prio}</td>
-      <td>${obs}</td>
-      <td>${acoes}</td>
-    </tr>`;
-  }).join('');
-
-  div.innerHTML = `<table class="data-table"><thead><tr><th>Produto / Peguei</th><th>Cat.</th><th>Sub.</th><th>Qtd.</th><th>Un.</th><th>Prior.</th><th>Obs.</th><th>A\u00e7\u00f5es</th></tr></thead><tbody>${rows}</tbody></table>`;
+  populateGerenciarSelect();
+  syncListaProdutoDefaults();
+  renderCadastrosListas();
 }
-
 
 function renderHistorico() {
   const div = $('historico-result');
