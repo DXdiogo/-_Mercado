@@ -351,6 +351,11 @@ function renderCadastrosListas() {
   }));
 }
 
+
+function renderListPesquisas() {
+  // sem painel dedicado; hist?rico j? exibe os registros
+  return;
+}
 function getPrecoPagoRegistro(r) {
   if (r && r.preco_pago != null && !isNaN(Number(r.preco_pago))) return Number(r.preco_pago);
   const text = ((r.observacao_compra || '') + ' ' + (r.observacao || ''));
