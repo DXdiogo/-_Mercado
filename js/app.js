@@ -156,6 +156,14 @@ function populateForms() {
     });
   }
 
+  // f-marca
+  const fMarca = $('f-marca');
+  if (fMarca) {
+    const v = fMarca.value;
+    fMarca.innerHTML = '<option value="">(sem marca / tipo)</option>';
+    db.marcas.forEach((m) => { const o=document.createElement('option'); o.value=m.id; o.textContent=m.nome; fMarca.appendChild(o); });
+    fMarca.value = v;
+  }
   // f-mercado
   const fMercado = $('f-mercado');
   if (fMercado) {
@@ -1542,6 +1550,7 @@ async function handleFormSubmit(e) {
   const sb = await getSupabase(); if (!sb) return;
   const produto_id = $('f-produto')?.value || '';
   const mercado_id = $('f-mercado')?.value || '';
+  const marca_id = $('f-marca')?.value || null;
   const data_pesquisa = $('f-date')?.value || '';
   const preco = parseFloat(($('f-preco')?.value || '').replace(',', '.'));
   const unidade = getUnidadSelect()?.value || 'unidade';
@@ -1550,7 +1559,7 @@ async function handleFormSubmit(e) {
   const data_compra = compra ? ($('f-data-compra')?.value || data_pesquisa) : null;
   const observacao_compra = compra ? (($('f-obs-compra')?.value || '').trim() || null) : null;
   if (!produto_id || !mercado_id || !data_pesquisa || isNaN(preco)) { showMsg('form-msg', 'Preencha produto, mercado, data e pre\u00e7o.'); return; }
-  const payload = { produto_id, mercado_id, data_pesquisa, preco, unidade, observacao, data_compra, observacao_compra };
+  const payload = { produto_id, mercado_id, marca_id, data_pesquisa, preco, unidade, observacao, data_compra, observacao_compra };
   let error;
   if (editingPesquisaId) ({ error } = await sb.from('pesquisas').update(payload).eq('id', editingPesquisaId));
   else ({ error } = await sb.from('pesquisas').insert([payload]));
@@ -1574,6 +1583,7 @@ function startEditPesquisa(id) {
   editingPesquisaId = id;
   if ($('f-produto')) $('f-produto').value = r.produto_id || '';
   if ($('f-mercado')) $('f-mercado').value = r.mercado_id || '';
+  if ($('f-marca')) $('f-marca').value = r.marca_id || '';
   if ($('f-date')) $('f-date').value = r.data_pesquisa || '';
   const unidadSelect = getUnidadSelect();
   if (unidadSelect) unidadSelect.value = r.unidade || 'unidade';
