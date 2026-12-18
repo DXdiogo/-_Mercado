@@ -1563,7 +1563,13 @@ async function handleFormSubmit(e) {
   let error;
   if (editingPesquisaId) ({ error } = await sb.from('pesquisas').update(payload).eq('id', editingPesquisaId));
   else ({ error } = await sb.from('pesquisas').insert([payload]));
-  if (error) { showMsg('form-msg', 'Erro: ' + error.message); return; }
+  if (error && /column|Could not find|marca_id/i.test(error.message || '')) {
+    const fallback = { ...payload };
+    delete fallback.marca_id;
+    if (editingPesquisaId) ({ error } = await sb.from('pesquisas').update(fallback).eq('id', editingPesquisaId));
+    else ({ error } = await sb.from('pesquisas').insert([fallback]));
+  }
+  if (error) { showMsg('form-msg', 'Erro: ' + error.message); console.error(error); return; }
   const wasEditing = !!editingPesquisaId;
   cancelEditPesquisa();
   const panel = $('edit-pesquisa-panel'); if (panel) panel.classList.add('hidden');
