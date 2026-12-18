@@ -283,6 +283,161 @@ function populateForms() {
 
   div.innerHTML = `<table class="data-table"><thead><tr><th>Produto / Peguei</th><th>Cat.</th><th>Sub.</th><th>Qtd.</th><th>Un.</th><th>Prior.</th><th>Obs.</th><th>A\u00e7\u00f5es</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
+
+
+function renderHistorico() {
+  const div = $('historico-result');
+  if (!div) return;
+  const de = $('h-data-de') ? $('h-data-de').value : '';
+  const ate = $('h-data-ate') ? $('h-data-ate').value : '';
+  let rows = db.pesquisas.filter((r) => {
+    if ($('h-produto')?.value && r.produto_id !== $('h-produto').value) return false;
+    if ($('h-mercado')?.value && r.mercado_id !== $('h-mercado').value) return false;
+    const tipo = $('h-tipo')?.value || '';
+    if (tipo) {
+      const isCompra = !!r.data_compra;
+      if (tipo === 'compra' && !isCompra) return false;
+      if (tipo === 'pesquisa' && isCompra) return false;
+    }
+    if (de && (r.data_pesquisa || '') < de) return false;
+    if (ate && (r.data_pesquisa || '') > ate) return false;
+    return true;
+  }).sort((a, b) => (a.produtoNome||'').localeCompare(b.produtoNome||'', 'pt-BR') || (a.mercadoNome||'').localeCompare(b.mercadoNome||'', 'pt-BR') || (b.data_pesquisa || '').localeCompare(a.data_pesquisa || ''));
+
+  if (!rows.length) {
+    div.innerHTML = '<p>Nenhum registro encontrado.</p>';
+    return;
+  }
+  const acoesHeader = canEdit() ? '<th>A\u00e7\u00f5es</th>' : '';
+  const html = rows.map((r) => {
+    const acoes = canEdit()
+      ? `<td>
+          <button type="button" class="btn-small" data-action="edit" data-id="${esc(r.id)}">\u270F\uFE0F Editar</button>
+          <button type="button" class="btn-small btn-danger" data-action="delete" data-id="${esc(r.id)}">\uD83D\uDDD1 Excluir</button>
+        </td>`
+      : '';
+    const totalPago = (r.data_compra || r.preco_pago != null) ? getTotalCompra(r) : null;
+    const qtdComprada = getQtdCompradaRegistro(r);
+    const qtdEmb = (r.quantidade_ref != null && !isNaN(Number(r.quantidade_ref))) ? Number(r.quantidade_ref) : null;
+    const detalhe = [
+      qtdEmb != null ? ('Emb.: ' + qtdEmb + ' ' + (r.unidade || '')) : '',
+      qtdComprada != null ? ('Qtd: ' + qtdComprada) : ''
+    ].filter(Boolean).join(' | ');
+    return `
+    <tr>
+      <td>${esc(fmtData(r.data_pesquisa))}</td>
+      <td>${r.data_compra ? esc(fmtData(r.data_compra)) : '\u2014'}</td>
+      <td>${esc(r.produtoNome)}</td>
+      <td>${esc(r.marcaNome || '\u2014')}</td>
+      <td>${esc(r.mercadoNome)}</td>
+      <td>${fmtMoeda(r.preco)}</td>
+      <td>${esc(r.unidade)}</td>
+      <td>${totalPago != null ? fmtMoeda(totalPago) : '\u2014'}</td>
+      <td>${esc(detalhe || '\u2014')}</td>
+      <td>${r.data_compra ? 'Compra' : 'Pesquisa'}</td>
+      ${acoes}
+    </tr>`;
+  }).join('');
+  const totalCompras = rows.filter((r) => r.data_compra).reduce((soma, r) => soma + getTotalCompra(r), 0);
+  const qtdCompras = rows.filter((r) => r.data_compra).length;
+  const resumo = `<p class="msg"><strong>Registros:</strong> ${rows.length} | <strong>Compras:</strong> ${qtdCompras} | <strong>Total gasto (compras filtradas):</strong> ${fmtMoeda(totalCompras)}</p>`;
+  div.innerHTML = resumo + `<table class="data-table">
+    <thead><tr><th>Data pesquisa</th><th>Data compra</th><th>Produto</th><th>Marca</th><th>Mercado</th><th>Pre\u00e7o/unid. (compara\u00e7\u00e3o)</th><th>Unid.</th><th>Total pago</th><th>Detalhe</th><th>Tipo</th>${acoesHeader}</tr></thead>
+    <tbody>${html}</tbody>
+  </table>`;
+
+  // wire actions
+  div.querySelectorAll('button[data-action="edit"]').forEach((btn) => {
+    btn.addEventListener('click', () => startEditPesquisa(btn.getAttribute('data-id')));
+  });
+  div.querySelectorAll('button[data-action="delete"]').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const id = btn.getAttribute('data-id');
+      if (!id) return;
+      if (!canEdit()) { alert('Apenas editores podem excluir.'); return; }
+      if (!confirm('Excluir este registro?')) return;
+      const sb = await getSupabase(); if (!sb) return;
+      const { error } = await sb.from('pesquisas').delete().eq('id', id);
+      if (error) { alert('Erro ao excluir: ' + error.message); return; }
+      await loadData();
+      populateForms();
+      renderHistorico();
+      renderGuia();
+      renderLista();
+    });
+  });
+}
+function renderLista() {
+  const div = $('lista-itens');
+  if (!div) return;
+
+  const filtroCat = $('lf-categoria')?.value || '';
+  const filtroPrio = $('lf-prioridade')?.value || '';
+  const filtroStatus = $('lf-status')?.value || '';
+  const mercadoSel = $('lm-mercado')?.value || '';
+  const bestByProduto = getBestByProduto();
+
+  const itens = db.lista.filter((item) => {
+    if (filtroCat && item.categoria_id !== filtroCat) return false;
+    if (filtroPrio && item.prioridade_id !== filtroPrio) return false;
+    if (filtroStatus === 'pendente' && item.comprado) return false;
+    if (filtroStatus === 'comprado' && !item.comprado) return false;
+    return true;
+  }).sort((a,b)=> (a.produtoNome||'').localeCompare(b.produtoNome||'', 'pt-BR') || (a.marcaNome||'').localeCompare(b.marcaNome||'', 'pt-BR'));
+
+  let totalCarrinho = 0;
+  for (const item of db.lista.filter((i) => i.comprado)) {
+    const compras = db.pesquisas
+      .filter((p) => p.produto_id === item.produto_id && p.data_compra)
+      .sort((a,b) => (b.data_compra || b.data_pesquisa || '').localeCompare(a.data_compra || a.data_pesquisa || ''));
+    const compra = compras.find((p) => mercadoSel && p.mercado_id === mercadoSel) || compras[0];
+    if (compra) totalCarrinho += getTotalCompra(compra, item.quantidade);
+  }
+  const totalEl = $('cart-total');
+  if (totalEl) totalEl.textContent = 'Total do carrinho (comprados): ' + fmtMoeda(totalCarrinho);
+
+  if (!itens.length) {
+    div.innerHTML = '<p>Nenhum item na lista.</p>';
+    return;
+  }
+
+  const rows = itens.map((item) => {
+    const cat = item.categoriaNome ? esc(item.categoriaNome) : '\u2014';
+    const sub = item.subcategoriaNome ? esc(item.subcategoriaNome) : '\u2014';
+    const qtd = item.quantidade ? esc(item.quantidade) : '\u2014';
+    const un = item.unidade ? esc(item.unidade) : '\u2014';
+    const prio = item.prioridadeNome ? esc(item.prioridadeNome) : '\u2014';
+    const obs = item.observacao ? esc(item.observacao) : '\u2014';
+    const checked = item.comprado ? 'checked' : '';
+    const rowClass = item.comprado ? 'list-item-bought' : '';
+    const badge = item.comprado ? '<span class="badge-bought">OK</span>' : '';
+
+    const best = bestByProduto.get(item.produto_id);
+    const isBestHere = !!(mercadoSel && best && best.mercado_id === mercadoSel);
+    const bestIcon = isBestHere ? '<span class="best-buy-icon" title="Melhor pre\u00e7o neste mercado">\u2B50 Melhor pre\u00e7o</span>' : '';
+
+    const acoes = canEdit()
+      ? `<button type="button" class="btn-small" data-list-edit="${esc(item.id)}">\u270F\uFE0F Editar</button>
+         <button type="button" class="btn-small btn-danger" data-list-del="${esc(item.id)}">\uD83D\uDDD1 Excluir</button>`
+      : '';
+
+    return `<tr class="${rowClass}">
+      <td><label style="flex-direction:row;align-items:center;gap:8px;font-weight:500;color:inherit;">
+        <input type="checkbox" data-list-toggle="${esc(item.id)}" ${checked} ${canEdit() ? '' : 'disabled'}>
+        <span>${esc(item.produtoNome)}${badge}${bestIcon}</span>
+      </label></td>
+      <td>${cat}</td>
+      <td>${sub}</td>
+      <td>${qtd}</td>
+      <td>${un}</td>
+      <td>${prio}</td>
+      <td>${obs}</td>
+      <td>${acoes}</td>
+    </tr>`;
+  }).join('');
+
+  div.innerHTML = `<table class="data-table"><thead><tr><th>Produto / Peguei</th><th>Cat.</th><th>Sub.</th><th>Qtd.</th><th>Un.</th><th>Prior.</th><th>Obs.</th><th>A\u00e7\u00f5es</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
 function renderGuia() {
   const div = $('guia-result');
   if (!div) return;
