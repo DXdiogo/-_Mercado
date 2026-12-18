@@ -1,0 +1,4 @@
+# Dependências / arquivos locais
+node_modules/
+.DS_Store
+*.local

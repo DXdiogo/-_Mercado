@@ -1,0 +1,457 @@
+﻿<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Acompanhamento de Preços</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/config.js"></script>
+  <script src="js/supabase.js"></script>
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand">
+      <h1>Acompanhamento de Preços</h1>
+    </div>
+    <div id="user-area" class="user-area">
+      <div id="login-form" class="login-form hidden">
+        <input type="email" id="login-email" placeholder="E-mail" required>
+        <input type="password" id="login-senha" placeholder="Senha" required>
+        <button id="btn-login">Entrar</button>
+        <p id="login-erro" class="msg text-danger"></p>
+      </div>
+      <div id="user-info" class="user-info hidden">
+        <span id="user-nome"></span>
+        <span id="user-role"></span>
+        <button id="btn-sair">Sair</button>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab active" data-tab="lista">&#128722; COMPRAS</button>
+    <button class="tab" data-tab="comparar">&#9878;&#65039; COMPARAR</button>
+    <button class="tab" data-tab="guia">&#129517; GUIA</button>
+    <button class="tab" data-tab="historico">&#128220; HISTÓRICO</button>
+    <button class="tab" data-tab="cadastros">&#9881;&#65039; CADASTRO</button>
+  </nav>
+
+  <main>
+    <!-- ===== LISTA DE COMPRAS ===== -->
+    <section id="section-lista" class="tab-pane active">
+
+      <div class="panel panel-suggest">
+        <h2 style="margin-top:0;">MELHOR COMPRA</h2>
+        <p class="msg">Selecione o mercado onde est? para ver o que vale comprar nele.</p>
+        <div class="form-grid">
+          <label>Estou no mercado
+            <select id="lm-mercado"></select>
+          </label>
+          <button type="button" id="btn-modo-mercado">&#128269; Ver recomendações</button>
+          <button type="button" id="btn-toggle-melhor">&#8597; Recolher/mostrar</button>
+        </div>
+        <div id="modo-mercado-result"></div>
+      </div>
+
+      <div class="panel panel-neutral">
+        <h2 style="margin-top:0;">&#128722; COMPRAS</h2>
+        <p class="msg">Monte sua lista. Ao marcar um item, registre a compra/pesquisa na janela do item.</p>
+
+        <form id="form-lista" class="form-grid" novalidate>
+          <label>Produto
+            <select id="l-produto" required></select>
+          </label>
+          <label>Marca (opcional)
+            <select id="l-marca">
+              <option value="">(qualquer)</option>
+            </select>
+          </label>
+          <label>Categoria
+            <select id="l-categoria">
+              <option value="">(automática)</option>
+            </select>
+          </label>
+          <label>Subcategoria
+            <select id="l-subcategoria">
+              <option value="">(automática)</option>
+            </select>
+          </label>
+          <label>Quantidade
+            <input type="text" id="l-qtd" placeholder="ex.: 2, 1kg, 500g">
+          </label>
+          <label>Unidade
+            <input type="text" id="l-unidade" placeholder="automática" readonly>
+          </label>
+          <label>Prioridade
+            <select id="l-prioridade">
+              <option value="">(sem prioridade)</option>
+            </select>
+          </label>
+          <label>Observações
+            <input type="text" id="l-obs" placeholder="ex.: marca X, promoção">
+          </label>
+          <div class="form-actions">
+            <button type="submit" id="btn-salvar-lista">&#10133; Adicionar à lista</button>
+            <button type="button" id="btn-cancelar-lista" class="hidden">&#10006; Cancelar edição</button>
+            <button type="button" id="btn-compra-direta">&#128722; Cadastro de Compras</button>
+            <button type="button" id="btn-pesquisa-direta">&#128269; Inserir Pesquisa de Preço</button>
+          </div>
+        </form>
+        <p id="msg-lista" class="msg"></p>
+
+        <div class="form-grid filtros" style="margin-top:14px;">
+          <label>Filtrar categoria
+            <select id="lf-categoria"><option value="">Todas</option></select>
+          </label>
+          <label>Filtrar prioridade
+            <select id="lf-prioridade"><option value="">Todas</option></select>
+          </label>
+          <label>Mostrar
+            <select id="lf-status">
+              <option value="">Todos</option>
+              <option value="pendente">Pendentes</option>
+              <option value="comprado">Comprados</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="cart-total" id="cart-total">Total do carrinho (comprados): 0,00</div>
+
+        <h3>Itens na lista</h3>
+        <div id="lista-itens"></div>
+        <div class="form-actions" style="margin-top:10px;">
+          <button type="button" id="btn-limpar-lista" class="btn-danger">&#128465; Excluir lista inteira</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MODAL ITEM -->
+    <div id="item-modal" class="modal hidden" aria-hidden="true">
+      <div class="modal-card">
+        <h3 id="item-modal-title">ITEM</h3>
+        <p id="item-modal-produto" class="msg"></p>
+        <div class="form-grid">
+          <label id="im-produto-wrap" class="hidden">Produto
+            <select id="im-produto"></select>
+          </label>
+          <label>Mercado
+            <select id="im-mercado"></select>
+          </label>
+          <label>Preço pago (total da embalagem/item)
+            <input type="number" id="im-preco-pago" step="0.01" min="0" placeholder="ex.: 4,90">
+          </label>
+          <label>Qtd. da embalagem/fração
+            <input type="number" id="im-qtd-ref" step="0.001" min="0" placeholder="ex.: 0,245">
+          </label>
+          <label>Unidade
+            <select id="im-unidade">
+              <option value="unidade">unidade</option>
+              <option value="kg">kg</option>
+              <option value="g">g</option>
+              <option value="litro">litro</option>
+              <option value="ml">ml</option>
+              <option value="metro">metro</option>
+            </select>
+          </label>
+          <label>Preço por unidade (comparação)
+            <input type="text" id="im-preco-unit" readonly placeholder="calculado automaticamente">
+          </label>
+          <label>Qtd. comprada (itens/embalagens)
+            <input type="number" id="im-qtd" step="0.001" min="0" value="1">
+          </label>
+          <label>Custo total
+            <input type="text" id="im-total" readonly>
+          </label>
+          <label>Observações
+            <input type="text" id="im-obs">
+          </label>
+          <label>Tipo
+            <select id="im-tipo">
+              <option value="compra">Compra</option>
+              <option value="pesquisa">Pesquisa</option>
+            </select>
+          </label>
+          <label>Data
+            <input type="date" id="im-data">
+          </label>
+        </div>
+        <p id="im-msg" class="msg"></p>
+        <div class="form-actions">
+          <button type="button" id="im-cancelar">&#10006; Cancelar</button>
+          <button type="button" id="im-confirmar">&#128190; Salvar</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== COMPARAR ===== -->
+    <section id="section-comparar" class="tab-pane">
+      <h2>Comparar preços</h2>
+      <div class="form-grid">
+        <label>Produto
+          <select id="c-produto" required></select>
+        </label>
+        <button id="btn-comparar" type="button">Comparar</button>
+      </div>
+      <div id="comparar-result"></div>
+    </section>
+
+    <!-- ===== GUIA ===== -->
+    <section id="section-guia" class="tab-pane">
+      <h2>Guia dos melhores preços</h2>
+      <div class="form-grid filtros">
+        <label>Produto
+          <select id="g-produto"><option value="">Todos</option></select>
+        </label>
+        <label>Categoria
+          <select id="g-categoria"><option value="">Todas</option></select>
+        </label>
+        <label>Mercado (melhor preço)
+          <select id="g-mercado"><option value="">Todos</option></select>
+        </label>
+      </div>
+      <div id="guia-result"></div>
+    </section>
+
+    <!-- ===== HISTORICO ===== -->
+    <section id="section-historico" class="tab-pane">
+      <h2>Histórico</h2>
+      <div class="form-grid filtros">
+        <label>Produto
+          <select id="h-produto">
+            <option value="">Todos</option>
+          </select>
+        </label>
+        <label>Mercado
+          <select id="h-mercado">
+            <option value="">Todos</option>
+          </select>
+        </label>
+        <label>Tipo
+          <select id="h-tipo">
+            <option value="">Todos</option>
+            <option value="pesquisa">Pesquisas (sem compra)</option>
+            <option value="compra">Compras efetivas</option>
+          </select>
+        </label>
+        <label>Data de
+          <input type="date" id="h-data-de">
+        </label>
+        <label>Data até
+          <input type="date" id="h-data-ate">
+        </label>
+      </div>
+      <div id="historico-result"></div>
+
+      <div id="edit-pesquisa-panel" class="panel panel-neutral hidden" style="margin-top:16px;">
+        <h3>Editar registro</h3>
+        <form id="form-pesquisa" novalidate>
+          <div class="form-grid">
+            <label>Produto
+              <select id="f-produto" required></select>
+            </label>
+            <label>Mercado
+              <select id="f-mercado" required></select>
+            </label>
+            <label>Data da pesquisa
+              <input type="date" id="f-date" required>
+            </label>
+            <label>Unidade
+              <select id="f-unid">
+                <option value="unidade">unidade</option>
+                <option value="kg">kg</option>
+                <option value="metro">metro</option>
+                <option value="litro">litro</option>
+              </select>
+            </label>
+            <label>Preço
+              <input type="number" id="f-preco" step="0.01" min="0" required>
+            </label>
+            <label>Observação
+              <textarea id="f-obs" rows="2"></textarea>
+            </label>
+          </div>
+          <div class="check">
+            <input type="checkbox" id="f-compra">
+            <label for="f-compra">Houve compra efetiva?</label>
+          </div>
+          <div id="compra-fields" class="hidden">
+            <label>Data da compra
+              <input type="date" id="f-data-compra">
+            </label>
+            <label>Observação da compra
+              <input type="text" id="f-obs-compra">
+            </label>
+          </div>
+          <div class="form-actions">
+            <button type="submit" id="btn-salvar">&#128190; Salvar registro</button>
+            <button type="button" id="btn-cancelar-edicao" class="hidden">&#10006; Cancelar edição</button>
+          </div>
+          <p id="form-msg" class="msg"></p>
+        </form>
+      </div>
+    </section>
+
+        <!-- ===== CADASTRO (CONFIGURAÇÕES) ===== -->
+    <section id="section-cadastros" class="tab-pane">
+      <h2>Cadastro</h2>
+      <p class="msg">Apenas usuários com perfil <strong>editor</strong> podem cadastrar. Cadastre aqui os dados base usados pelo app.</p>
+
+      <div class="panel panel-neutral">
+        <h3>Novo mercado</h3>
+        <form id="form-mercado" class="form-grid" novalidate>
+          <div class="cad-fields">
+
+          <label>Nome
+            <input type="text" id="m-nome" required>
+          </label>
+          <label>País
+            <input type="text" id="m-pais">
+          </label>
+          </div>
+          <button type="submit">&#128190; Salvar mercado</button>
+        </form>
+        <p id="msg-mercado" class="msg"></p><details class="cad-lista"><summary>Ver cadastrados</summary><div id="cad-list-mercado"></div></details>
+      </div>
+
+      <div class="panel panel-neutral">
+        <h3>Nova categoria</h3>
+        <form id="form-categoria" class="form-grid" novalidate>
+          <div class="cad-fields">
+
+          <label>Nome
+            <input type="text" id="cat-nome" required>
+          </label>
+          </div>
+          <button type="submit">&#128190; Salvar categoria</button>
+        </form>
+        <p id="msg-categoria" class="msg"></p><details class="cad-lista"><summary>Ver cadastrados</summary><div id="cad-list-categoria"></div></details>
+      </div>
+
+      <div class="panel panel-neutral">
+        <h3>Nova subcategoria</h3>
+        <form id="form-subcategoria" class="form-grid" novalidate>
+          <div class="cad-fields">
+
+          <label>Categoria
+            <select id="subcat-categoria" required></select>
+          </label>
+          <label>Nome da subcategoria
+            <input type="text" id="subcat-nome" required>
+          </label>
+          </div>
+          <button type="submit">&#128190; Salvar subcategoria</button>
+        </form>
+        <p id="msg-subcategoria" class="msg"></p><details class="cad-lista"><summary>Ver cadastrados</summary><div id="cad-list-subcategoria"></div></details>
+      </div>
+
+      <div class="panel panel-neutral">
+        <h3>Nova marca</h3>
+        <form id="form-marca" class="form-grid" novalidate>
+          <div class="cad-fields">
+
+          <label>Nome
+            <input type="text" id="marca-nome" required>
+          </label>
+          </div>
+          <button type="submit">&#128190; Salvar marca</button>
+        </form>
+        <p id="msg-marca" class="msg"></p><details class="cad-lista"><summary>Ver cadastrados</summary><div id="cad-list-marca"></div></details>
+      </div>
+
+      <div class="panel panel-neutral">
+        <h3>Nova prioridade</h3>
+        <form id="form-prioridade" class="form-grid" novalidate>
+          <div class="cad-fields">
+
+          <label>Nome
+            <input type="text" id="prio-nome" placeholder="ex.: Urgente, Secundário, Supérfluo" required>
+          </label>
+          </div>
+          <button type="submit">&#128190; Salvar prioridade</button>
+        </form>
+        <p id="msg-prioridade" class="msg"></p><details class="cad-lista"><summary>Ver cadastrados</summary><div id="cad-list-prioridade"></div></details>
+      </div>
+
+      <div class="panel panel-neutral">
+        <h3>Novo produto</h3>
+        <form id="form-produto" class="form-grid" novalidate>
+          <div class="cad-fields">
+
+          <label>Nome
+            <input type="text" id="p-nome" required>
+          </label>
+          <label>Categoria
+            <select id="p-categoria"></select>
+          </label>
+          <label>Subcategoria
+            <select id="p-subcategoria"></select>
+          </label>
+          <label>Marca
+            <select id="p-marca"></select>
+          </label>
+          <label>Unidade base
+            <select id="p-unidade">
+              <option value="unidade">unidade</option>
+              <option value="kg">kg</option>
+              <option value="litro">litro</option>
+              <option value="metro">metro</option>
+            </select>
+          </label>
+          </div>
+          <button type="submit">&#128190; Salvar produto</button>
+        </form>
+        <p id="msg-produto" class="msg"></p><details class="cad-lista"><summary>Ver cadastrados</summary><div id="cad-list-produto"></div></details>
+      </div>
+
+      <div class="panel panel-neutral">
+        <h3>Configurações do app</h3>
+        <form id="form-config" class="form-grid" novalidate>
+          <div class="cad-fields">
+
+          <label>Moeda
+            <select id="cfg-moeda">
+              <option value="R$">R$ (Real)</option>
+              <option value="US$">US$ (Dólar)</option>
+              <option value="EUR">EUR (Euro)</option>
+            </select>
+          </label>
+          </div>
+          <button type="submit">&#128190; Salvar configuração</button>
+        </form>
+        <p id="msg-config" class="msg"></p>
+      </div>
+
+      <h2>Gerenciar / editar / excluir cadastros</h2>
+      <div class="panel panel-other">
+        <h3>Editar ou excluir item</h3>
+        <p class="msg">Selecione o tipo e o item. Você pode renomear, editar vínculos (produto/subcategoria) ou excluir com visão dos impactos.</p>
+        <div class="form-grid">
+          <label>Tipo
+            <select id="g-tipo">
+              <option value="mercado">Mercado</option>
+              <option value="categoria">Categoria</option>
+              <option value="subcategoria">Subcategoria</option>
+              <option value="marca">Marca</option>
+              <option value="prioridade">Prioridade</option>
+              <option value="produto">Produto</option>
+            </select>
+          </label>
+          <label>Item
+            <select id="g-item"></select>
+          </label>
+          <button type="button" id="btn-ver-impactos">&#128065; Ver detalhes / impactos</button>
+        </div>
+        <div id="impactos-result"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

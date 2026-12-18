@@ -1,0 +1,10 @@
+{
+  "name": "Acompanhamento de Preços",
+  "short_name": "Preços",
+  "description": "Registro e comparação de preços de itens de consumo em múltiplos mercados.",
+  "start_url": ".",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#1f6feb",
+  "lang": "pt-BR"
+}
