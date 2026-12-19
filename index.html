@@ -565,6 +565,21 @@
         <p id="status-config-supabase" class="msg"></p>
       </div>
 
+      <div class="panel panel-neutral">
+        <h2>Backup e restauração dos dados</h2>
+        <p class="msg">Faça backup de tudo que você cadastrou (mercados, categorias, subcategorias, marcas, prioridades, produtos, pesquisas/compras, lista e configurações). O backup é um arquivo JSON salvo no seu dispositivo.</p>
+        <div class="form-actions" style="margin-bottom:10px;">
+          <button type="button" id="btn-backup-dados">&#128190; Baixar backup (JSON)</button>
+          <button type="button" id="btn-restaurar-dados">&#128229; Restaurar backup (JSON)</button>
+          <input type="file" id="input-restaurar-backup" accept=".json,application/json" style="display:none">
+        </div>
+        <p class="msg" style="margin-top:0;">A restauração <strong>substitui</strong> os dados atuais pelas informações do backup (recomendado para começar do zero ou recuperar um backup). É necessário estar logado como editor.</p>
+        <div class="form-actions" style="margin-top:8px;">
+          <button type="button" id="btn-limpar-dados" class="btn-danger">&#9888;&#65039; Apagar todos os dados (começar do zero)</button>
+        </div>
+        <p id="msg-backup" class="msg"></p>
+      </div>
+
       <div class="panel panel-suggest">
         <h2>Passo a passo: criar sua própria base (Supabase)</h2>
         <ol class="setup-steps">

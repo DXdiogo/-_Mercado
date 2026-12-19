@@ -1682,6 +1682,168 @@ function updateSupabaseConfigStatus(msg, type) {
   }
 }
 
+
+const BACKUP_TABLES = [
+  'categorias',
+  'marcas',
+  'prioridades',
+  'mercados',
+  'subcategorias',
+  'produtos',
+  'pesquisas',
+  'lista_compras',
+  'configuracoes'
+];
+
+function downloadJson(filename, data) {
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
+async function exportarBackupDados() {
+  if (!canEdit()) { showMsg('msg-backup', 'Apenas editores podem fazer backup/restaura??o.'); return; }
+  const sb = await getSupabase(); if (!sb) { showMsg('msg-backup', 'Supabase n?o configurado.'); return; }
+  showMsg('msg-backup', 'Gerando backup...');
+  try {
+    const tables = {};
+    for (const t of BACKUP_TABLES) {
+      let all = [];
+      let from = 0;
+      const pageSize = 1000;
+      while (true) {
+        const { data, error } = await sb.from(t).select('*').range(from, from + pageSize - 1);
+        if (error) throw new Error(t + ': ' + error.message);
+        const chunk = data || [];
+        all = all.concat(chunk);
+        if (chunk.length < pageSize) break;
+        from += pageSize;
+      }
+      tables[t] = all;
+    }
+    const payload = {
+      app: 'acompanhamento-precos',
+      version: 1,
+      exported_at: new Date().toISOString(),
+      tables
+    };
+    const stamp = new Date().toISOString().slice(0,19).replace(/[:T]/g,'-');
+    downloadJson('backup-acompanhamento-precos-' + stamp + '.json', payload);
+    const total = Object.values(tables).reduce((n, arr) => n + arr.length, 0);
+    showMsg('msg-backup', 'Backup gerado com sucesso (' + total + ' registros).');
+  } catch (err) {
+    console.error(err);
+    showMsg('msg-backup', 'Erro ao gerar backup: ' + (err.message || err));
+  }
+}
+
+async function limparTabela(sb, tabela) {
+  if (tabela === 'configuracoes') {
+    return await sb.from(tabela).delete().neq('chave', '__never__');
+  }
+  return await sb.from(tabela).delete().not('id', 'is', null);
+}
+
+async function apagarTodosDados() {
+  if (!canEdit()) { showMsg('msg-backup', 'Apenas editores podem fazer isso.'); return; }
+  const sb = await getSupabase(); if (!sb) { showMsg('msg-backup', 'Supabase n?o configurado.'); return; }
+  if (!confirm('Tem certeza que deseja APAGAR TODOS os dados (produtos, compras, pesquisas, categorias etc.)?')) return;
+  if (!confirm('Confirma??o final: isso N?O pode ser desfeito. Deseja continuar?')) return;
+  showMsg('msg-backup', 'Apagando dados...');
+  try {
+    const ordemDelete = ['lista_compras','pesquisas','produtos','subcategorias','prioridades','marcas','categorias','mercados','configuracoes'];
+    for (const t of ordemDelete) {
+      const { error } = await limparTabela(sb, t);
+      if (error) throw new Error(t + ': ' + error.message);
+    }
+    moeda = 'R$';
+    await loadData();
+    populateForms();
+    renderListPesquisas();
+    renderHistorico();
+    renderGuia();
+    renderLista();
+    showMsg('msg-backup', 'Todos os dados foram apagados. Voc? j? pode come?ar do zero.');
+  } catch (err) {
+    console.error(err);
+    showMsg('msg-backup', 'Erro ao apagar dados: ' + (err.message || err));
+  }
+}
+
+async function restaurarBackupDados(file) {
+  if (!canEdit()) { showMsg('msg-backup', 'Apenas editores podem fazer backup/restaura??o.'); return; }
+  const sb = await getSupabase(); if (!sb) { showMsg('msg-backup', 'Supabase n?o configurado.'); return; }
+  if (!file) return;
+  showMsg('msg-backup', 'Lendo arquivo de backup...');
+  try {
+    const text = await file.text();
+    const backup = JSON.parse(text);
+    if (!backup || typeof backup !== 'object' || !backup.tables || typeof backup.tables !== 'object') {
+      throw new Error('Arquivo de backup inv?lido.');
+    }
+    const tables = backup.tables;
+    const total = BACKUP_TABLES.reduce((n, t) => n + (Array.isArray(tables[t]) ? tables[t].length : 0), 0);
+    if (!confirm('Restaurar backup com ' + total + ' registros?\n\nIsso vai SUBSTITUIR os dados atuais pelos dados do backup.')) return;
+    if (!confirm('Confirma??o final: os dados atuais ser?o apagados e substitu?dos pelo backup. Continuar?')) return;
+
+    showMsg('msg-backup', 'Restaurando backup...');
+    const ordemDelete = ['lista_compras','pesquisas','produtos','subcategorias','prioridades','marcas','categorias','mercados','configuracoes'];
+    for (const t of ordemDelete) {
+      const { error } = await limparTabela(sb, t);
+      if (error) throw new Error('Limpar ' + t + ': ' + error.message);
+    }
+
+    const ordemInsert = ['categorias','marcas','prioridades','mercados','subcategorias','produtos','pesquisas','lista_compras','configuracoes'];
+    for (const t of ordemInsert) {
+      const rows = Array.isArray(tables[t]) ? tables[t] : [];
+      if (!rows.length) continue;
+      // inserir em lotes para evitar payload grande
+      const chunkSize = 200;
+      for (let i = 0; i < rows.length; i += chunkSize) {
+        const chunk = rows.slice(i, i + chunkSize);
+        const { error } = await sb.from(t).insert(chunk);
+        if (error) throw new Error('Inserir ' + t + ': ' + error.message);
+      }
+    }
+
+    await loadData();
+    populateForms();
+    renderListPesquisas();
+    renderHistorico();
+    renderGuia();
+    renderLista();
+    showMsg('msg-backup', 'Backup restaurado com sucesso (' + total + ' registros).');
+  } catch (err) {
+    console.error(err);
+    showMsg('msg-backup', 'Erro ao restaurar backup: ' + (err.message || err));
+  } finally {
+    const inp = $('input-restaurar-backup');
+    if (inp) inp.value = '';
+  }
+}
+
+function setupBackup() {
+  const btnBackup = $('btn-backup-dados');
+  if (btnBackup) btnBackup.addEventListener('click', exportarBackupDados);
+  const btnLimpar = $('btn-limpar-dados');
+  if (btnLimpar) btnLimpar.addEventListener('click', apagarTodosDados);
+  const btnRestore = $('btn-restaurar-dados');
+  const inputRestore = $('input-restaurar-backup');
+  if (btnRestore && inputRestore) {
+    btnRestore.addEventListener('click', () => inputRestore.click());
+    inputRestore.addEventListener('change', async (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (file) await restaurarBackupDados(file);
+    });
+  }
+}
+
 function setupConfigSupabase() {
   updateSupabaseConfigStatus();
   const form = $('form-supabase-config');
@@ -1766,6 +1928,7 @@ async function init() {
   setupModal();
   setupCadastros();
   setupConfigSupabase();
+  setupBackup();
   $('btn-comparar')?.addEventListener('click', renderComparar);
   $('btn-login')?.addEventListener('click', handleLogin);
   $('btn-sair')?.addEventListener('click', handleLogout);
