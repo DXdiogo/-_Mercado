@@ -603,7 +603,7 @@ function renderGuia() {
     </tr>`).join('');
 
   div.innerHTML = `<table class="data-table">
-    <thead><tr><th>Produto</th><th>Melhor pre\u00e7o (unid.)</th><th>Unid.</th><th>Mercado</th><th>Marca / Tipo</th><th>Categoria</th><th>Data</th></tr></thead>
+    <thead><tr><th>Produto</th><th>Melhor pre\u00e7o (unid.)</th><th>Marca / Tipo</th><th>Categoria</th><th>Unid.</th><th>Mercado</th><th>Data</th></tr></thead>
     <tbody>${html}</tbody>
   </table>`;
 }
