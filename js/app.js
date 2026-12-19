@@ -284,10 +284,12 @@ function populateForms() {
   populateSubcategoriaSelect('p-subcategoria', $('p-categoria') ? $('p-categoria').value : '', '(nenhuma)');
   const subcatCat = $('subcat-categoria');
   if (subcatCat) {
+    const v = subcatCat.value;
     subcatCat.innerHTML = '';
     db.categorias.forEach((c) => {
       const o = document.createElement('option'); o.value = c.id; o.textContent = c.nome; subcatCat.appendChild(o);
     });
+    if (v) subcatCat.value = v;
   }
   const lmMercado = $('lm-mercado');
   if (lmMercado) {
@@ -341,14 +343,20 @@ function populateForms() {
 
 
 function renderCadastrosListas() {
-  const mk = (arr, fmt) => {
-    if (!arr || !arr.length) return '<p class="msg">Nenhum item cadastrado.</p>';
+  const mk = (arr, fmt, emptyMsg) => {
+    if (!arr || !arr.length) return '<p class="msg">' + (emptyMsg || 'Nenhum item cadastrado.') + '</p>';
     return '<div class="cad-items">' + arr.map((x) => '<span class="cad-chip">' + esc(fmt(x)) + '</span>').join('') + '</div>';
   };
   const set = (id, html) => { const el=$(id); if(el) el.innerHTML = html; };
   set('cad-list-mercado', mk(db.mercados, (m)=> m.nome));
   set('cad-list-categoria', mk(db.categorias, (c)=> c.nome));
-  set('cad-list-subcategoria', mk(db.subcategorias || [], (s)=> (s.categoriaNome ? s.categoriaNome + ' / ' : '') + s.nome));
+
+  const catSub = $('subcat-categoria')?.value || '';
+  const subsFiltradas = (db.subcategorias || []).filter((s) => !catSub || s.categoria_id === catSub);
+  const subNomeFmt = (s) => catSub ? s.nome : ((s.categoriaNome ? s.categoriaNome + ' / ' : '') + s.nome);
+  const subEmpty = catSub ? 'Nenhuma subcategoria cadastrada para esta categoria.' : 'Nenhum item cadastrado.';
+  set('cad-list-subcategoria', mk(subsFiltradas, subNomeFmt, subEmpty));
+
   set('cad-list-marca', mk(db.marcas, (m)=> m.nome));
   set('cad-list-prioridade', mk(db.prioridades || [], (p)=> p.nome));
   set('cad-list-produto', mk(db.produtos, (p)=> {
@@ -358,7 +366,6 @@ function renderCadastrosListas() {
     return bits.join(' ');
   }));
 }
-
 
 function renderListPesquisas() {
   // sem painel dedicado; hist?rico j? exibe os registros
@@ -1181,6 +1188,8 @@ function setupCadastros() {
   if (pCat) pCat.addEventListener('change', () => populateSubcategoriaSelect('p-subcategoria', pCat.value, '(nenhuma)'));
   const gTipo = $('g-tipo');
   if (gTipo) gTipo.addEventListener('change', () => { populateGerenciarSelect(); const r = $('impactos-result'); if (r) r.innerHTML = ''; });
+  const subcatCat = $('subcat-categoria');
+  if (subcatCat) subcatCat.addEventListener('change', renderCadastrosListas);
 
   const fcfg = $('form-config');
   if (fcfg) fcfg.addEventListener('submit', async (e) => {
@@ -1263,7 +1272,10 @@ function setupCadastros() {
     if (!categoria_id || !nome) { showMsg('msg-subcategoria', 'Selecione a categoria e informe o nome.'); return; }
     const { error } = await sb.from('subcategorias').insert([{ categoria_id, nome }]);
     if (error) { showMsg('msg-subcategoria', 'Erro: ' + error.message); return; }
-    fsub.reset(); await loadData(); populateForms(); showMsg('msg-subcategoria', 'Subcategoria salva.');
+    const keepCat = $('subcat-categoria')?.value || '';
+    fsub.reset();
+    if ($('subcat-categoria') && keepCat) $('subcat-categoria').value = keepCat;
+    await loadData(); populateForms(); showMsg('msg-subcategoria', 'Subcategoria salva.');
   });
 
   const fp = $('form-produto');
