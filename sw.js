@@ -1,4 +1,4 @@
-const CACHE = 'acomp-precos-v1';
+const CACHE = 'acomp-precos-v2';
 const ASSETS = [
   '/',
   '/index.html',
