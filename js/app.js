@@ -594,16 +594,16 @@ function renderGuia() {
   const html = rows.map((r) => `
     <tr>
       <td>${esc(r.produto)}</td>
-      <td>${esc(r.marca || '—')}</td>
+      <td>${r.preco != null ? fmtMoeda(r.preco) : '\u2014'}</td>
+      <td>${esc(r.unidade || '\u2014')}</td>
+      <td>${esc(r.mercado || '\u2014')}</td>
+      <td>${esc(r.marca || '\u2014')}</td>
       <td>${esc(r.categoria)}</td>
-      <td>${r.preco != null ? fmtMoeda(r.preco) : '—'}</td>
-      <td>${esc(r.unidade || '—')}</td>
-      <td>${esc(r.mercado || '—')}</td>
-      <td>${r.data ? esc(fmtData(r.data)) : '—'}</td>
+      <td>${r.data ? esc(fmtData(r.data)) : '\u2014'}</td>
     </tr>`).join('');
 
   div.innerHTML = `<table class="data-table">
-    <thead><tr><th>Produto</th><th>Melhor pre\u00e7o (unid.)</th><th>Marca / Tipo</th><th>Categoria</th><th>Unid.</th><th>Mercado</th><th>Data</th></tr></thead>
+    <thead><tr><th>Produto</th><th>Melhor pre\u00e7o (unid.)</th><th>Unid.</th><th>Mercado</th><th>Marca / Tipo</th><th>Categoria</th><th>Data</th></tr></thead>
     <tbody>${html}</tbody>
   </table>`;
 }
