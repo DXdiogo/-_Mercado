@@ -690,7 +690,8 @@ button[type="submit"]:active, #btn-comparar:active, #btn-modo-mercado:active { t
   align-items: stretch;
 }
 #btn-salvar-config-supabase, #btn-testar-config-supabase, #btn-limpar-config-supabase,
-#btn-copiar-config-supabase, #btn-whatsapp-config-supabase {
+#btn-copiar-config-supabase, #btn-whatsapp-config-supabase,
+#btn-backup-dados, #btn-restaurar-dados, #btn-limpar-dados {
   min-height: 46px;
   padding: 10px 14px;
   border-radius: var(--radius-sm);
@@ -711,6 +712,22 @@ button[type="submit"]:active, #btn-comparar:active, #btn-modo-mercado:active { t
   background: #2563eb;
   color: #fff;
 }
+#btn-backup-dados {
+  border: 1px solid #15803d;
+  background: #16a34a;
+  color: #fff;
+}
+#btn-restaurar-dados {
+  border: 1px solid #b45309;
+  background: #f59e0b;
+  color: #1f2937;
+}
+#btn-limpar-dados {
+  border: 1px solid #dc2626;
+  background: #fff;
+  color: #dc2626;
+}
+#btn-limpar-dados:hover { background: #fef2f2; }
 #btn-limpar-config-supabase {
   border: 1px solid #dc2626;
   background: #ef4444;
