@@ -68,19 +68,6 @@
         </div>
       </div>
 
-      <div class="panel panel-suggest">
-        <h2 style="margin-top:0;">MELHOR COMPRA</h2>
-        <p class="msg">Selecione o mercado onde est? para ver o que vale comprar nele.</p>
-        <div class="form-grid">
-          <label>Estou no mercado
-            <select id="lm-mercado"></select>
-          </label>
-          <button type="button" id="btn-modo-mercado">&#128269; Ver recomendações</button>
-          <button type="button" id="btn-toggle-melhor">&#8597; Recolher/mostrar</button>
-        </div>
-        <div id="modo-mercado-result"></div>
-      </div>
-
       <div class="panel panel-neutral">
         <h2 style="margin-top:0;">&#128722; COMPRAS</h2>
         <p class="msg">Monte sua lista. Ao marcar um item, registre a compra/pesquisa na janela do item.</p>
@@ -148,7 +135,20 @@
       </div>
     </section>
 
-    <!-- MODAL ITEM -->
+      <div class="panel panel-suggest">
+        <h2 style="margin-top:0;">MELHOR COMPRA</h2>
+        <p class="msg">Selecione o mercado onde est? para ver o que vale comprar nele.</p>
+        <div class="form-grid">
+          <label>Estou no mercado
+            <select id="lm-mercado"></select>
+          </label>
+          <button type="button" id="btn-modo-mercado">&#128269; Ver recomendações</button>
+          <button type="button" id="btn-toggle-melhor">&#8597; Recolher/mostrar</button>
+        </div>
+        <div id="modo-mercado-result"></div>
+      </div>
+
+      <!-- MODAL ITEM -->
     <div id="item-modal" class="modal hidden" aria-hidden="true">
       <div class="modal-card">
         <h3 id="item-modal-title">ITEM</h3>

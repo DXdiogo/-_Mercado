@@ -428,16 +428,16 @@ function renderHistorico() {
     const isCompra = !!r.data_compra;
     return `
     <tr>
-      <td>${!isCompra ? esc(fmtData(r.data_pesquisa)) : '\u2014'}</td>
-      <td>${isCompra ? esc(fmtData(r.data_compra)) : '\u2014'}</td>
       <td>${esc(r.produtoNome)}</td>
+      <td>${fmtMoeda(r.preco)}</td>
       <td>${esc(r.marcaNome || '\u2014')}</td>
       <td>${esc(r.mercadoNome)}</td>
-      <td>${fmtMoeda(r.preco)}</td>
       <td>${esc(r.unidade)}</td>
       <td>${totalPago != null ? fmtMoeda(totalPago) : '\u2014'}</td>
       <td>${esc(detalhe || '\u2014')}</td>
       <td>${r.data_compra ? 'Compra' : 'Pesquisa'}</td>
+      <td>${!isCompra ? esc(fmtData(r.data_pesquisa)) : '\u2014'}</td>
+      <td>${isCompra ? esc(fmtData(r.data_compra)) : '\u2014'}</td>
       ${acoes}
     </tr>`;
   }).join('');
@@ -445,7 +445,7 @@ function renderHistorico() {
   const qtdCompras = rows.filter((r) => r.data_compra).length;
   const resumo = `<p class="msg"><strong>Registros:</strong> ${rows.length} | <strong>Compras:</strong> ${qtdCompras} | <strong>Total gasto (compras filtradas):</strong> ${fmtMoeda(totalCompras)}</p>`;
   div.innerHTML = resumo + `<table class="data-table">
-    <thead><tr><th>Data pesquisa</th><th>Data compra</th><th>Produto</th><th>Marca / Tipo</th><th>Mercado</th><th>Pre\u00e7o/unid. (compara\u00e7\u00e3o)</th><th>Unid.</th><th>Total pago</th><th>Detalhe</th><th>Tipo</th>${acoesHeader}</tr></thead>
+    <thead><tr><th>Produto</th><th>Pre\u00e7o/unid. (compara\u00e7\u00e3o)</th><th>Marca / Tipo</th><th>Mercado</th><th>Unid.</th><th>Total pago</th><th>Detalhe</th><th>Tipo</th><th>Data pesquisa</th><th>Data compra</th>${acoesHeader}</tr></thead>
     <tbody>${html}</tbody>
   </table>`;
 
@@ -505,19 +505,17 @@ function renderLista() {
   }
 
   const rows = itens.map((item) => {
-    const cat = item.categoriaNome ? esc(item.categoriaNome) : '\u2014';
-    const sub = item.subcategoriaNome ? esc(item.subcategoriaNome) : '\u2014';
     const qtd = item.quantidade ? esc(item.quantidade) : '\u2014';
     const un = item.unidade ? esc(item.unidade) : '\u2014';
-    const prio = item.prioridadeNome ? esc(item.prioridadeNome) : '\u2014';
-    const obs = item.observacao ? esc(item.observacao) : '\u2014';
     const checked = item.comprado ? 'checked' : '';
     const rowClass = item.comprado ? 'list-item-bought' : '';
-    const badge = item.comprado ? '<span class="badge-bought">OK</span>' : '';
 
-    const best = bestByProduto.get(item.produto_id);
-    const isBestHere = !!(mercadoSel && best && best.mercado_id === mercadoSel);
-    const bestIcon = isBestHere ? '<span class="best-buy-icon" title="Melhor pre\u00e7o neste mercado">\u2B50 Melhor pre\u00e7o</span>' : '';
+    // ?ltimo pre?o pago/registrado (prefere compra mais recente)
+    const regs = db.pesquisas
+      .filter((p) => p.produto_id === item.produto_id)
+      .sort((a,b) => ((b.data_compra || b.data_pesquisa || '').localeCompare(a.data_compra || a.data_pesquisa || '')));
+    const ultimo = regs.find((p) => p.data_compra) || regs[0];
+    const ultimoPreco = ultimo ? (fmtMoeda(ultimo.preco) + (ultimo.unidade ? '/' + ultimo.unidade : '')) : '\u2014';
 
     const acoes = canEdit()
       ? `<button type="button" class="btn-small" data-list-edit="${esc(item.id)}">\u270F\uFE0F Editar</button>
@@ -525,21 +523,16 @@ function renderLista() {
       : '';
 
     return `<tr class="${rowClass}">
-      <td><label style="flex-direction:row;align-items:center;gap:8px;font-weight:500;color:inherit;">
-        <input type="checkbox" data-list-toggle="${esc(item.id)}" ${checked} ${canEdit() ? '' : 'disabled'}>
-        <span>${esc(item.produtoNome)}${badge}${bestIcon}</span>
-      </label></td>
-      <td>${cat}</td>
-      <td>${sub}</td>
+      <td style="width:44px;text-align:center;"><input type="checkbox" data-list-toggle="${esc(item.id)}" ${checked} ${canEdit() ? '' : 'disabled'}></td>
+      <td>${esc(item.produtoNome)}</td>
+      <td>${esc(ultimoPreco)}</td>
       <td>${qtd}</td>
       <td>${un}</td>
-      <td>${prio}</td>
-      <td>${obs}</td>
       <td>${acoes}</td>
     </tr>`;
   }).join('');
 
-  div.innerHTML = `<table class="data-table"><thead><tr><th>Produto / Peguei</th><th>Cat.</th><th>Sub.</th><th>Qtd.</th><th>Un.</th><th>Prior.</th><th>Obs.</th><th>A\u00e7\u00f5es</th></tr></thead><tbody>${rows}</tbody></table>`;
+  div.innerHTML = `<table class="data-table"><thead><tr><th style="width:44px;">OK</th><th>Produto</th><th>\u00daltimo pre\u00e7o pago</th><th>Qtd.</th><th>Un.</th><th>A\u00e7\u00f5es</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 function renderGuia() {
   const div = $('guia-result');
@@ -610,7 +603,7 @@ function renderGuia() {
     </tr>`).join('');
 
   div.innerHTML = `<table class="data-table">
-    <thead><tr><th>Produto</th><th>Marca / Tipo</th><th>Categoria</th><th>Melhor pre\u00e7o (unid.)</th><th>Unid.</th><th>Mercado</th><th>Data</th></tr></thead>
+    <thead><tr><th>Produto</th><th>Melhor pre\u00e7o (unid.)</th><th>Marca / Tipo</th><th>Categoria</th><th>Unid.</th><th>Mercado</th><th>Data</th></tr></thead>
     <tbody>${html}</tbody>
   </table>`;
 }
