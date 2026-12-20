@@ -35,7 +35,11 @@ let marcaMap = new Map();
 let editingPesquisaId = null;
 let editingListaId = null;
 let moeda = 'R$';
-function fmtMoeda(v) { return moeda + ' ' + Number(v || 0).toFixed(2); }
+function fmtMoeda(v) {
+  const n = Number(v || 0);
+  if (!isFinite(n)) return moeda + ' 0,00';
+  return moeda + ' ' + n.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
 function fmtData(iso) {
   if (!iso) return '';
   const s = String(iso).slice(0,10);
@@ -633,7 +637,7 @@ function renderImpactos() {
   const pesqHtml = impactos.pesquisas.length ? `
     <h4>Pesquisas/compras impactadas (${impactos.pesquisas.length})</h4>
     <ul class="impact-list">
-      ${impactos.pesquisas.map((r) => `<li><label style=\"flex-direction:row;gap:8px;\"><input type=\"checkbox\" class=\"imp-pesq\" value=\"${esc(r.id)}\"> ${esc(fmtData(r.data_pesquisa))} - ${esc(r.produtoNome)} @ ${esc(r.mercadoNome)} (${esc(moeda)} ${esc(r.preco)})</label></li>`).join('')}
+      ${impactos.pesquisas.map((r) => `<li><label style=\"flex-direction:row;gap:8px;\"><input type=\"checkbox\" class=\"imp-pesq\" value=\"${esc(r.id)}\"> ${esc(fmtData(r.data_pesquisa))} - ${esc(r.produtoNome)} @ ${esc(r.mercadoNome)} (${esc(fmtMoeda(r.preco))})</label></li>`).join('')}
     </ul>` : '<p class="msg">Nenhuma pesquisa/compra impactada.</p>';
 
   const listaHtml = impactos.lista.length ? `
