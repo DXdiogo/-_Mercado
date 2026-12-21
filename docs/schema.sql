@@ -96,13 +96,18 @@ create table if not exists configuracoes (
 
 -- Migra??es leves (para bancos j? criados)
 alter table produtos add column if not exists subcategoria_id uuid references subcategorias(id) on delete set null;
+alter table produtos add column if not exists marca_id uuid references marcas(id) on delete set null;
 alter table lista_compras add column if not exists quantidade text;
 alter table lista_compras add column if not exists comprado boolean not null default false;
 alter table lista_compras add column if not exists categoria_id uuid references categorias(id) on delete set null;
 alter table lista_compras add column if not exists subcategoria_id uuid references subcategorias(id) on delete set null;
 alter table lista_compras add column if not exists prioridade_id uuid references prioridades(id) on delete set null;
 alter table lista_compras add column if not exists unidade text;
+alter table lista_compras add column if not exists marca_id uuid references marcas(id) on delete set null;
 alter table mercados add column if not exists pais text;
+alter table pesquisas add column if not exists marca_id uuid references marcas(id) on delete set null;
+alter table pesquisas add column if not exists preco_pago numeric(12,2);
+alter table pesquisas add column if not exists quantidade_ref numeric(12,4);
 
 -- Habilitar RLS
 alter table perfis enable row level security;
