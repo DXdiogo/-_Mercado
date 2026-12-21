@@ -1566,6 +1566,7 @@ async function handleFormSubmit(e) {
   const produto_id = $('f-produto')?.value || '';
   const mercado_id = $('f-mercado')?.value || '';
   const marca_id = $('f-marca')?.value || null;
+  console.log('[DEBUG] marca_id lido do form:', marca_id, 'editingPesquisaId:', editingPesquisaId);
   const data_pesquisa = $('f-date')?.value || '';
   const preco = parseFloat(($('f-preco')?.value || '').replace(',', '.'));
   const unidade = getUnidadSelect()?.value || 'unidade';
@@ -1593,15 +1594,16 @@ async function handleFormSubmit(e) {
   }
   if (error) { showMsg('form-msg', 'Erro: ' + error.message); console.error(error); return; }
   const wasEditing = !!editingPesquisaId;
+  const msgText = (wasEditing ? 'Registro atualizado.' : 'Pesquisa salva.') + (typeof avisoSchema2 !== 'undefined' ? avisoSchema2 : '');
   cancelEditPesquisa();
-  const panel = $('edit-pesquisa-panel'); if (panel) panel.classList.add('hidden');
   await loadData();
   populateForms();
   renderListPesquisas();
   renderHistorico();
   renderGuia();
   renderLista();
-  showMsg('form-msg', (wasEditing ? 'Registro atualizado.' : 'Pesquisa salva.') + avisoSchema2);
+  const panel = $('edit-pesquisa-panel'); if (panel) panel.classList.remove('hidden');
+  showMsg('form-msg', msgText);
 }
 
 function startEditPesquisa(id) {
