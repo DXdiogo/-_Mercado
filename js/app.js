@@ -1132,12 +1132,17 @@ async function confirmarModalItem() {
   };
 
   let { error } = await sb.from('pesquisas').insert([payload]);
+  let avisoSchema = '';
   if (error && /column|Could not find/i.test(error.message || '')) {
     const fallback = { ...payload };
     delete fallback.preco_pago;
     delete fallback.quantidade_ref;
+    const perdeuMarca = !!fallback.marca_id;
     delete fallback.marca_id;
     ({ error } = await sb.from('pesquisas').insert([fallback]));
+    if (!error && (perdeuMarca || payload.preco_pago != null || payload.quantidade_ref != null)) {
+      avisoSchema = ' (Aten??o: execute docs/schema.sql no Supabase para salvar marca/quantidade da embalagem.)';
+    }
   }
   if (error) { showMsg('im-msg', 'Erro ao salvar: ' + error.message); return; }
 
@@ -1156,7 +1161,7 @@ async function confirmarModalItem() {
   renderListPesquisas();
   renderHistorico();
   renderGuia();
-  showMsg('msg-lista', tipo === 'compra' ? (item ? 'Compra registrada e item marcado como comprado.' : 'Compra cadastrada.') : 'Pesquisa registrada.');
+  showMsg('msg-lista', (tipo === 'compra' ? (item ? 'Compra registrada e item marcado como comprado.' : 'Compra cadastrada.') : 'Pesquisa registrada.') + avisoSchema);
 }
 
 function setupModal() {
@@ -1573,13 +1578,18 @@ async function handleFormSubmit(e) {
   let error;
   if (editingPesquisaId) ({ error } = await sb.from('pesquisas').update(payload).eq('id', editingPesquisaId));
   else ({ error } = await sb.from('pesquisas').insert([payload]));
+  let avisoSchema2 = '';
   if (error && /column|Could not find|marca_id/i.test(error.message || '')) {
     const fallback = { ...payload };
+    const perdeuMarca = !!fallback.marca_id;
     delete fallback.marca_id;
     delete fallback.preco_pago;
     delete fallback.quantidade_ref;
     if (editingPesquisaId) ({ error } = await sb.from('pesquisas').update(fallback).eq('id', editingPesquisaId));
     else ({ error } = await sb.from('pesquisas').insert([fallback]));
+    if (!error && (perdeuMarca || payload.preco_pago != null || payload.quantidade_ref != null)) {
+      avisoSchema2 = ' (Aten??o: execute docs/schema.sql no Supabase para salvar marca/quantidade da embalagem.)';
+    }
   }
   if (error) { showMsg('form-msg', 'Erro: ' + error.message); console.error(error); return; }
   const wasEditing = !!editingPesquisaId;
@@ -1591,7 +1601,7 @@ async function handleFormSubmit(e) {
   renderHistorico();
   renderGuia();
   renderLista();
-  showMsg('form-msg', wasEditing ? 'Registro atualizado.' : 'Pesquisa salva.');
+  showMsg('form-msg', (wasEditing ? 'Registro atualizado.' : 'Pesquisa salva.') + avisoSchema2);
 }
 
 function startEditPesquisa(id) {
